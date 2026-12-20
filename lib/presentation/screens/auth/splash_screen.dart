@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/database/database_helper.dart';
 import '../../../data/repositories/backup_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
@@ -11,7 +12,7 @@ import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
-import 'create_pin_screen.dart';
+import 'account_session.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -46,39 +47,42 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _bootstrapApp() async {
-    final settingsProvider = context.read<SettingsProvider>();
-    final authProvider = context.read<AuthProvider>();
-
-    await Future.wait([
-      settingsProvider.loadSettings(),
-      authProvider.initialize(),
-      Future<void>.delayed(const Duration(milliseconds: 1500)),
-    ]);
-
-    // Check daily auto-backup silently in background
-    try {
-      await BackupRepository().checkAndRunAutoBackup();
-    } catch (_) {}
-
+    // No database is touched until we know WHICH account is active:
+    // each account has its own DB file (v1.4), and opening the wrong
+    // one is exactly how another shop's data used to appear.
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
 
-    // Cloud account gate: when Firebase is available and nobody is logged
-    // in, show login first. If Firebase failed to initialise, skip login
-    // so the shopkeeper is never locked out of their local data.
     final authService = AuthService.instance;
+
+    // Cloud account gate: when Firebase is available and nobody is
+    // logged in, show login first (no DB opened at all).
     if (authService.firebaseReady && !authService.isLoggedIn) {
       Navigator.of(context).pushReplacementNamed(AppRoutes.login);
       return;
     }
 
-    // Logged in (or Firebase unavailable): create-PIN prompt if needed,
-    // then lock screen or straight into the shop. When Firebase is
-    // unavailable there is no account to confirm, so skip PIN setup and
-    // never lock the shopkeeper out of local data with a default PIN.
     if (authService.firebaseReady) {
+      // Already logged in: open this account's DB, pull cloud data
+      // behind the loading screen, then PIN flow / into the shop.
       await goToAppAfterLogin(context);
-    } else if (settingsProvider.settings.appLockEnabled &&
-        authProvider.pinSet) {
+      return;
+    }
+
+    // Firebase unavailable: never lock the shopkeeper out of local
+    // data. Open the offline fallback DB and continue as before.
+    final settingsProvider = context.read<SettingsProvider>();
+    final authProvider = context.read<AuthProvider>();
+    await DatabaseHelper.instance.openLocalFallback();
+    await Future.wait([
+      settingsProvider.loadSettings(),
+      authProvider.initialize(),
+    ]);
+    try {
+      await BackupRepository().checkAndRunAutoBackup();
+    } catch (_) {}
+    if (!mounted) return;
+    if (settingsProvider.settings.appLockEnabled && authProvider.pinSet) {
       Navigator.of(context).pushReplacementNamed(AppRoutes.lock);
     } else {
       authProvider.unlockBypass();

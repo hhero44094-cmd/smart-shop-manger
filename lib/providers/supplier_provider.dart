@@ -108,4 +108,14 @@ class SupplierProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void reset() {
+    _suppliers = [];
+    _totalSuppliers = 0;
+    _totalPayable = 0;
+    _pendingCount = 0;
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

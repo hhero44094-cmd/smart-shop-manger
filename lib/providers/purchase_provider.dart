@@ -98,4 +98,11 @@ class PurchaseProvider extends ChangeNotifier {
       return null;
     }
   }
+
+  void reset() {
+    _purchases = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

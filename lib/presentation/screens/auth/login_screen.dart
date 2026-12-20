@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/auth_service.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
-import 'create_pin_screen.dart';
+import 'account_session.dart';
 
 /// Cloud account login (email/password + Google).
 ///

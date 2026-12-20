@@ -1,3 +1,4 @@
+import '../auth/account_session.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,7 +7,6 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/security_utils.dart';
 import '../../../providers/auth_provider.dart';
-import '../../../data/services/auth_service.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/sync_provider.dart';
 import '../../navigation/main_shell.dart';
@@ -734,8 +734,9 @@ class _AccountSyncCard extends StatelessWidget {
         title: const Text('Log out?'),
         content: const Text(
           'You will be logged out of your cloud account and syncing will '
-          'stop. Your shop data stays saved on this phone — nothing is '
-          'deleted. Log in again with the same account to resume syncing.',
+          'stop. Your shop data stays saved on this phone under your '
+          'account — nothing is deleted, and another account logging in '
+          'will only see its own shop.',
         ),
         actions: [
           TextButton(
@@ -754,11 +755,9 @@ class _AccountSyncCard extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    await AuthService.instance.signOut();
-    if (!context.mounted) return;
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    // Closes this account's DB file and clears all in-memory state so
+    // the next account on this phone starts from its own data only.
+    await logoutAccount(context);
   }
 
   @override

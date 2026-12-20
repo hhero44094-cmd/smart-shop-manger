@@ -78,4 +78,14 @@ class CashProvider extends ChangeNotifier {
       return null;
     }
   }
+
+  void reset() {
+    _cashInHand = 0;
+    _transactions = [];
+    _todaySummary = null;
+    _closings = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

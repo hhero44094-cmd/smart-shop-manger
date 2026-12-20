@@ -3,51 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/auth_provider.dart';
-import '../../../providers/settings_provider.dart';
-import '../../navigation/main_shell.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
-
-/// Where to go once the account is logged in: create-PIN prompt first
-/// (only until the shopkeeper sets a PIN or skips), then the PIN lock if
-/// app lock is on, otherwise straight into the shop.
-Future<void> goToAppAfterLogin(BuildContext context) async {
-  final auth = context.read<AuthProvider>();
-  final settingsProvider = context.read<SettingsProvider>();
-  await auth.initialize();
-  if (!context.mounted) return;
-
-  if (!auth.pinSet && !auth.pinSetupSkipped) {
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const CreatePinScreen(allowSkip: true)),
-    );
-    if (!context.mounted) return;
-    if (created == true) {
-      // A PIN the user just created should actually protect the app.
-      await settingsProvider.toggleAppLock(true);
-      if (!context.mounted) return;
-      auth.unlockBypass();
-      Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
-      return;
-    }
-    // Skipped: no PIN, so app lock must stay off (the old default PIN
-    // must never be the thing guarding the shop).
-    if (settingsProvider.settings.appLockEnabled) {
-      await settingsProvider.toggleAppLock(false);
-      if (!context.mounted) return;
-    }
-    auth.unlockBypass();
-    Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
-    return;
-  }
-
-  if (settingsProvider.settings.appLockEnabled && auth.pinSet) {
-    Navigator.of(context).pushReplacementNamed(AppRoutes.lock);
-  } else {
-    auth.unlockBypass();
-    Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
-  }
-}
 
 /// Create (or reset) the shopkeeper's own 4-digit PIN.
 ///

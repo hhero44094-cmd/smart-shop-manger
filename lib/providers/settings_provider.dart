@@ -78,4 +78,11 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> toggleAutoBackup(bool enabled) async {
     await saveSettings(_settings.copyWith(autoBackupEnabled: enabled));
   }
+
+  void reset() {
+    _settings = ShopSettingsModel(shopName: 'My General Store', updatedAt: '');
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

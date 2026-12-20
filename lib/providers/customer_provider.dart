@@ -108,4 +108,14 @@ class CustomerProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void reset() {
+    _customers = [];
+    _totalCustomers = 0;
+    _totalUdhaar = 0;
+    _pendingCount = 0;
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

@@ -34,4 +34,10 @@ class ReportProvider extends ChangeNotifier {
       _run(() => _repository.getStockReport());
   Future<ProfitAndLossData?> profitAndLoss(DateTime s, DateTime e) =>
       _run(() => _repository.getProfitAndLoss(s, e));
+
+  void reset() {
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

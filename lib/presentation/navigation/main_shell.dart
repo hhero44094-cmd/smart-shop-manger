@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/services/sync_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../screens/auth/account_session.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/dashboard/sales_overview_screen.dart';
 import '../screens/inventory/product_inventory_screen.dart';
@@ -59,6 +61,25 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    // When a background sync pull applies cloud changes, refresh every
+    // provider so visible screens update without restarting the app.
+    SyncService.instance.dataRevision.addListener(_onSyncDataChanged);
+  }
+
+  bool _reloadingFromSync = false;
+
+  void _onSyncDataChanged() {
+    if (!mounted || _reloadingFromSync) return;
+    _reloadingFromSync = true;
+    reloadAllProviders(context).whenComplete(() {
+      _reloadingFromSync = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    SyncService.instance.dataRevision.removeListener(_onSyncDataChanged);
+    super.dispose();
   }
 
   void _onSelectTab(int index) {

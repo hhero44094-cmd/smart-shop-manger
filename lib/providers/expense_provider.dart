@@ -102,4 +102,14 @@ class ExpenseProvider extends ChangeNotifier {
       return null;
     }
   }
+
+  void reset() {
+    _expenses = [];
+    _categories = [];
+    _breakdown = [];
+    _monthTotal = 0;
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

@@ -36,4 +36,11 @@ class DashboardProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void reset() {
+    _summary = null;
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

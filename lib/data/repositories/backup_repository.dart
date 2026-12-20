@@ -178,6 +178,16 @@ class BackupRepository {
       if (await shm.exists()) await shm.delete();
       await File(sourceFilePath).copy(dbPath);
       await _dbHelper.reinitializeDatabase();
+      // The restored file becomes THIS account's database: rebind its
+      // ownership metadata so sync treats it as this shop's data.
+      final activeUid = _dbHelper.activeAccountUid;
+      if (activeUid != null) {
+        final db = await _dbHelper.database;
+        await db.insert('sync_meta', {
+          'key': 'account_uid',
+          'value': activeUid,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
     } catch (e) {
       if (createdSafety && await File(safetyPath).exists()) {
         await File(safetyPath).copy(dbPath);

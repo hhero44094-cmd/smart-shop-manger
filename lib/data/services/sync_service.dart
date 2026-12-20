@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
@@ -52,7 +54,26 @@ class SyncService {
 
   final ValueNotifier<SyncStatus> status = ValueNotifier(const SyncStatus());
 
+  /// Bumped whenever a pull applies remote changes, so the UI can
+  /// reload its providers and show fresh data without an app restart.
+  final ValueNotifier<int> dataRevision = ValueNotifier(0);
+
   bool _running = false;
+  Future<void>? _runningFuture;
+
+  /// Incremented on account switch/logout so a sync started for the
+  /// previous account aborts instead of touching the new account's DB.
+  int _generation = 0;
+
+  void invalidateForAccountSwitch() {
+    _generation++;
+    status.value = const SyncStatus();
+  }
+
+  bool _stillCurrent(int generation, String uid) =>
+      generation == _generation &&
+      AuthService.instance.currentUser?.uid == uid &&
+      DatabaseHelper.instance.activeAccountUid == uid;
   static const Uuid _uuid = Uuid();
 
   CollectionReference<Map<String, dynamic>> _rowsRef(String uid) {
@@ -63,40 +84,52 @@ class SyncService {
   }
 
   /// Runs one pull + push cycle. Safe to call often: no-ops when logged
-  /// out, when Firebase is unavailable, or while a sync is already running.
-  /// Never throws; failures land in [status] so the UI can show them.
+  /// out, when Firebase is unavailable, or when this account's database
+  /// is not the open one. If a sync is already running, waits for it and
+  /// then runs again if the account changed meanwhile (login flow relies
+  /// on this to actually pull the new account's data). Never throws;
+  /// failures land in [status] so the UI can show them.
   Future<void> syncNow() async {
-    if (_running) return;
+    var waited = false;
+    while (_running) {
+      waited = true;
+      await _runningFuture;
+    }
+    if (waited) {
+      // Account may have switched while we waited; run for whoever is
+      // logged in now. Same account: the finished run already covered us.
+      final uid = AuthService.instance.currentUser?.uid;
+      if (uid == null || uid == _lastRunUid) return;
+    }
+    _runningFuture = _syncNowInternal();
+    await _runningFuture;
+  }
+
+  String? _lastRunUid;
+
+  Future<void> _syncNowInternal() async {
     final user = AuthService.instance.currentUser;
     if (user == null || !AuthService.instance.firebaseReady) {
       await refreshPendingCount();
       return;
     }
+    // Only ever sync the open database to its own account. Session
+    // setup opens the right file before calling this; the periodic /
+    // auth-stream triggers may fire earlier and simply no-op.
+    if (DatabaseHelper.instance.activeAccountUid != user.uid) return;
+    final generation = _generation;
     _running = true;
+    _lastRunUid = user.uid;
     status.value = status.value.copyWith(syncing: true, clearError: true);
     try {
       final db = await DatabaseHelper.instance.database;
 
-      // One local database belongs to one cloud account. If a different
-      // account logs in on this phone, refuse to sync rather than mixing
-      // two shops' data into one account.
-      final boundUid = await _meta(db, 'account_uid');
-      if (boundUid == null) {
-        await _setMeta(db, 'account_uid', user.uid);
-      } else if (boundUid != user.uid) {
-        status.value = status.value.copyWith(
-          syncing: false,
-          error:
-              'This phone already has another account\'s shop data. '
-              'Sync is paused to protect both shops. Log back in with the '
-              'original account, or clear the app data to start fresh.',
-        );
-        return;
-      }
-
-      await _pull(db, user.uid);
+      final applied = await _pull(db, user.uid, generation);
+      if (applied > 0) dataRevision.value++;
+      if (!_stillCurrent(generation, user.uid)) return;
       await _enqueueUnmappedRows(db);
-      await _push(db, user.uid);
+      await _push(db, user.uid, generation);
+      if (!_stillCurrent(generation, user.uid)) return;
 
       final now = DateTime.now();
       await _setMeta(db, 'last_sync_at', now.millisecondsSinceEpoch.toString());
@@ -107,17 +140,26 @@ class SyncService {
         clearError: true,
       );
     } catch (e) {
-      status.value = status.value.copyWith(
-        syncing: false,
-        error: _friendlySyncError(e),
-      );
-      await refreshPendingCount();
+      if (_stillCurrent(generation, user.uid)) {
+        status.value = status.value.copyWith(
+          syncing: false,
+          error: _friendlySyncError(e),
+        );
+        await refreshPendingCount();
+      }
     } finally {
       _running = false;
+      if (status.value.syncing) {
+        status.value = status.value.copyWith(syncing: false);
+      }
     }
   }
 
   Future<void> refreshPendingCount() async {
+    if (!DatabaseHelper.instance.hasOpenDatabase) {
+      status.value = status.value.copyWith(pendingCount: 0);
+      return;
+    }
     try {
       final db = await DatabaseHelper.instance.database;
       final lastSyncMs = int.tryParse(await _meta(db, 'last_sync_at') ?? '');
@@ -169,7 +211,9 @@ class SyncService {
 
   // ---------------------------------------------------------------- pull
 
-  Future<void> _pull(Database db, String uid) async {
+  /// Returns how many remote documents were applied.
+  Future<int> _pull(Database db, String uid, int generation) async {
+    var appliedTotal = 0;
     var lastPullMs = int.tryParse(await _meta(db, 'last_pull_ms') ?? '') ?? 0;
     final rowsRef = _rowsRef(uid);
 
@@ -178,8 +222,9 @@ class SyncService {
           .where('updated_at', isGreaterThan: lastPullMs)
           .orderBy('updated_at')
           .limit(500);
-      final snapshot = await query.get();
+      final snapshot = await query.get().timeout(const Duration(seconds: 25));
       if (snapshot.docs.isEmpty) break;
+      if (!_stillCurrent(generation, uid)) return appliedTotal;
 
       final docs = snapshot.docs
           .map((d) => _RemoteRow.fromDoc(d.id, d.data()))
@@ -187,6 +232,7 @@ class SyncService {
           .toList();
 
       final stuck = await _applyRemote(db, docs);
+      appliedTotal += docs.length;
       if (stuck) {
         // Some rows could not be applied yet (missing parent row). Keep
         // last_pull_ms where it is so they are retried on the next sync
@@ -203,6 +249,7 @@ class SyncService {
       await _setMeta(db, 'last_pull_ms', lastPullMs.toString());
       if (snapshot.docs.length < 500) break;
     }
+    return appliedTotal;
   }
 
   /// Applies pulled documents. Returns true if any document is stuck
@@ -428,13 +475,14 @@ class SyncService {
     await batch.commit(noResult: true);
   }
 
-  Future<void> _push(Database db, String uid) async {
+  Future<void> _push(Database db, String uid, int generation) async {
     final deviceId = await _deviceId(db);
     final rowsRef = _rowsRef(uid);
 
     // Loop: pushing a row can enqueue its unmapped parents, which then
     // need pushing in the same cycle.
     for (var round = 0; round < 10; round++) {
+      if (!_stillCurrent(generation, uid)) return;
       final queue = await db.query('sync_queue', orderBy: 'id ASC');
       if (queue.isEmpty) return;
 
@@ -519,7 +567,11 @@ class SyncService {
         }
 
         if (doneQueueIds.isEmpty) continue;
-        await batch.commit();
+        // Offline, a Firestore batch commit can wait indefinitely;
+        // time out so login/periodic sync never hangs. The writes are
+        // idempotent (same doc ids) and the queue entries stay queued,
+        // so a later sync safely re-pushes anything not confirmed.
+        await batch.commit().timeout(const Duration(seconds: 25));
         progressed = true;
 
         await db.transaction((txn) async {
@@ -659,6 +711,10 @@ class SyncService {
   }
 
   String _friendlySyncError(Object e) {
+    if (e is TimeoutException) {
+      return 'No internet connection. Changes are saved on this phone '
+          'and will sync when you are back online.';
+    }
     if (e is FirebaseException) {
       switch (e.code) {
         case 'unavailable':

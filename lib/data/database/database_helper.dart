@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart';
@@ -6,18 +7,49 @@ import 'package:sqflite/sqflite.dart';
 
 import '../services/sync_tables.dart';
 
+/// Per-account SQLite databases (v1.4).
+///
+/// Every Firebase account gets its OWN database file
+/// (`smart_shop_<uid>.db`), so logging out and into another account on
+/// the same phone shows that account's shop — never the previous one.
+/// PIN state, sync queue and sync metadata live inside each account's
+/// file, so they are per-account automatically.
+///
+/// The pre-v1.4 single file (`smart_shop_manager.db`) is migrated on
+/// first use: it is renamed to the file of the account recorded in its
+/// `sync_meta.account_uid` (or to the first account that logs in when
+/// no account was ever bound), so no shop data is lost.
 class DatabaseHelper {
   DatabaseHelper._internal();
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
-  static const String _databaseName = 'smart_shop_manager.db';
+  static const String _legacyDatabaseName = 'smart_shop_manager.db';
+  static const String _localDatabaseName = 'smart_shop_local.db';
   static const int _databaseVersion = 2;
 
   static Database? _database;
 
+  /// Firebase uid whose database is currently open, the sentinel
+  /// [_localKey] for the no-Firebase offline fallback, or null when no
+  /// account database is open (logged out / login screen).
+  String? _activeKey;
+  String? get activeAccountUid =>
+      (_activeKey == null || _activeKey == _localKey) ? null : _activeKey;
+  bool get hasOpenDatabase => _database != null && _database!.isOpen;
+  static const String _localKey = '__local__';
+
+  static String _fileNameFor(String uid) =>
+      'smart_shop_${uid.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}.db';
+
+  /// The currently open account database. Throws when no account is
+  /// active — callers must go through login/session setup first, which
+  /// is what guarantees one account never sees another's data.
   Future<Database> get database async {
     if (_database != null && _database!.isOpen) {
       return _database!;
+    }
+    if (_activeKey == null) {
+      throw StateError('No account database is open. Log in first.');
     }
     _database = await _initDatabase();
     return _database!;
@@ -25,7 +57,104 @@ class DatabaseHelper {
 
   Future<String> getDatabasePath() async {
     final dbDir = await getDatabasesPath();
-    return join(dbDir, _databaseName);
+    final key = _activeKey;
+    if (key == null) return join(dbDir, _legacyDatabaseName);
+    if (key == _localKey) {
+      // Offline fallback may be running on the legacy file itself.
+      final legacy = File(join(dbDir, _legacyDatabaseName));
+      if (await legacy.exists()) return legacy.path;
+      return join(dbDir, _localDatabaseName);
+    }
+    return join(dbDir, _fileNameFor(key));
+  }
+
+  /// Opens (creating/migrating if needed) the database for [uid] and
+  /// makes it the active one. Safe to call when already open for [uid].
+  Future<Database> openForAccount(String uid) async {
+    if (_activeKey == uid && hasOpenDatabase) return _database!;
+    await closeDatabase();
+    _activeKey = null;
+    await _migrateLegacyDatabase(uid);
+    _activeKey = uid;
+    final db = await database;
+    // Record ownership inside the file (also what legacy migration
+    // reads). Each account file only ever syncs to its own account.
+    await db.insert('sync_meta', {
+      'key': 'account_uid',
+      'value': uid,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    return db;
+  }
+
+  /// Offline fallback used only when Firebase itself failed to
+  /// initialise: keeps the shopkeeper in their existing local data
+  /// (legacy file if present, else a dedicated local file) instead of
+  /// locking them out.
+  Future<Database> openLocalFallback() async {
+    if (_activeKey == _localKey && hasOpenDatabase) return _database!;
+    await closeDatabase();
+    _activeKey = _localKey;
+    return database;
+  }
+
+  /// Closes the active database and forgets the account (logout).
+  /// The file stays on the phone for the next login of that account.
+  Future<void> closeForLogout() async {
+    await closeDatabase();
+    _activeKey = null;
+  }
+
+  /// Renames the pre-v1.4 single database to its owner's per-account
+  /// file. [loggingInUid] is the account being opened now.
+  Future<void> _migrateLegacyDatabase(String loggingInUid) async {
+    final dbDir = await getDatabasesPath();
+    for (final legacyName in [_legacyDatabaseName, _localDatabaseName]) {
+      final legacy = File(join(dbDir, legacyName));
+      if (!await legacy.exists()) continue;
+      final boundUid = legacyName == _localDatabaseName
+          ? null
+          : await _readBoundUid(legacy.path);
+      // Owner: the bound account, else the first account to log in.
+      final ownerUid = boundUid ?? loggingInUid;
+      final target = File(join(dbDir, _fileNameFor(ownerUid)));
+      if (await target.exists()) {
+        // Owner already has a per-account file; leave the legacy file
+        // untouched rather than overwriting either shop's data.
+        continue;
+      }
+      await _renameWithSidecars(legacy.path, target.path);
+    }
+  }
+
+  Future<String?> _readBoundUid(String path) async {
+    Database? db;
+    try {
+      db = await openReadOnlyDatabase(path);
+      final rows = await db.query(
+        'sync_meta',
+        columns: ['value'],
+        where: 'key = ?',
+        whereArgs: ['account_uid'],
+        limit: 1,
+      );
+      if (rows.isEmpty) return null;
+      final value = rows.first['value'] as String?;
+      return (value == null || value.isEmpty) ? null : value;
+    } catch (_) {
+      // Very old (v1, no sync tables) or unreadable: treat as unbound.
+      return null;
+    } finally {
+      await db?.close();
+    }
+  }
+
+  Future<void> _renameWithSidecars(String from, String to) async {
+    for (final suffix in ['', '-wal', '-shm', '-journal']) {
+      final source = File('$from$suffix');
+      if (await source.exists()) {
+        await source.rename('$to$suffix');
+      }
+    }
   }
 
   Future<Database> _initDatabase() async {

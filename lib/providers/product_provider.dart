@@ -133,4 +133,14 @@ class ProductProvider extends ChangeNotifier {
     await _productRepository.deactivateProduct(productId);
     await loadInventory();
   }
+
+  void reset() {
+    _products = [];
+    _categories = [];
+    _needReorderProducts = [];
+    _valuation = null;
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

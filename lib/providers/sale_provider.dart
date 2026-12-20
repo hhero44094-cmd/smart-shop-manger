@@ -111,4 +111,11 @@ class SaleProvider extends ChangeNotifier {
       return false;
     }
   }
+
+  void reset() {
+    _sales = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

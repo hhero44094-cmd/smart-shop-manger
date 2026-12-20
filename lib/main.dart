@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'app.dart';
-import 'data/database/database_helper.dart';
 import 'data/services/auth_service.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cash_provider.dart';
@@ -25,8 +24,9 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Initialize local SQLite database
-  await DatabaseHelper.instance.database;
+  // NOTE: no database is opened here. Each account has its own DB
+  // file (v1.4); splash/login session setup opens the right one once
+  // the logged-in account is known.
 
   // Firebase (login + cloud sync). Never blocks the offline app: on
   // failure AuthService.firebaseReady stays false and login is skipped.

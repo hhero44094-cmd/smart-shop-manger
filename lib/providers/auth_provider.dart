@@ -144,4 +144,15 @@ class AuthProvider extends ChangeNotifier {
     _currentUser = await _authRepository.getActiveUser();
     notifyListeners();
   }
+
+  /// Clears account state on logout / account switch.
+  void reset() {
+    _currentUser = null;
+    _isAuthenticated = false;
+    _isLoading = false;
+    _pinSet = false;
+    _pinSetupSkipped = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 }
