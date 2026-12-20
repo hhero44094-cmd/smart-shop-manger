@@ -30,6 +30,10 @@ jobs:
               os.makedirs(d, exist_ok=True)
               png(f'{d}/ic_launcher.png', px, (20,36,58))
           PY
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,10 +44,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi
+      - name: Build APK
+        env:
+          KEYSTORE_PATH: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: flutter build apk --release --split-per-abi
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -lh build/app/outputs/flutter-apk/
-          gh release create "v1.0.0-build${{ github.run_number }}" build/app/outputs/flutter-apk/*.apk --title "Smart Shop Manager APK" --notes "Release APK build"
+          gh release create "v1.1.0-build${{ github.run_number }}" build/app/outputs/flutter-apk/*.apk --title "Smart Shop Manager APK" --notes "Release APK build"
