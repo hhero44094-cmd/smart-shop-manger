@@ -4,12 +4,14 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../services/sync_tables.dart';
+
 class DatabaseHelper {
   DatabaseHelper._internal();
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _databaseName = 'smart_shop_manager.db';
-  static const int _databaseVersion = 1;
+  static const int _databaseVersion = 2;
 
   static Database? _database;
 
@@ -482,12 +484,106 @@ class DatabaseHelper {
     await batch.commit(noResult: true);
 
     await _seedInitialData(db);
+
+    // Sync infrastructure last, so seeding above does not fill the queue.
+    await _createSyncInfrastructure(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 1) {
       await _onCreate(db, newVersion);
+      return;
     }
+    if (oldVersion < 2) {
+      // v2: Firebase cloud-sync infrastructure. Existing rows are queued so
+      // the first sync after login uploads the shop's existing data.
+      await _createSyncInfrastructure(db);
+      final int nowMs = DateTime.now().millisecondsSinceEpoch;
+      final batch = db.batch();
+      for (final table in SyncTables.syncable) {
+        batch.execute(
+          'INSERT INTO sync_queue (table_name, local_id, op, changed_at) '
+          "SELECT '$table', id, 'upsert', $nowMs FROM $table",
+        );
+      }
+      await batch.commit(noResult: true);
+    }
+  }
+
+  /// Creates sync_map / sync_queue / sync_meta plus change-capture triggers
+  /// on every syncable table. Triggers stay silent while the sync engine is
+  /// applying pulled remote rows (sync_meta flag 'applying_remote' = '1'),
+  /// so pulled changes are not echoed straight back to the cloud.
+  Future<void> _createSyncInfrastructure(Database db) async {
+    final batch = db.batch();
+
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS sync_map (
+        table_name TEXT NOT NULL,
+        local_id INTEGER NOT NULL,
+        cloud_id TEXT NOT NULL,
+        remote_updated_at INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (table_name, local_id),
+        UNIQUE (table_name, cloud_id)
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_name TEXT NOT NULL,
+        local_id INTEGER NOT NULL,
+        op TEXT NOT NULL,
+        changed_at INTEGER NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS sync_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT
+      )
+    ''');
+
+    batch.execute(
+      'CREATE INDEX IF NOT EXISTS idx_sync_queue_id ON sync_queue(id)',
+    );
+
+    const String notApplyingRemote =
+        "COALESCE((SELECT value FROM sync_meta WHERE key = 'applying_remote'), '0') <> '1'";
+    const String nowMs = "CAST(strftime('%s', 'now') AS INTEGER) * 1000";
+
+    for (final table in SyncTables.syncable) {
+      batch.execute('''
+        CREATE TRIGGER IF NOT EXISTS trg_sync_${table}_insert
+        AFTER INSERT ON $table
+        WHEN $notApplyingRemote
+        BEGIN
+          INSERT INTO sync_queue (table_name, local_id, op, changed_at)
+          VALUES ('$table', NEW.id, 'upsert', $nowMs);
+        END
+      ''');
+      batch.execute('''
+        CREATE TRIGGER IF NOT EXISTS trg_sync_${table}_update
+        AFTER UPDATE ON $table
+        WHEN $notApplyingRemote
+        BEGIN
+          INSERT INTO sync_queue (table_name, local_id, op, changed_at)
+          VALUES ('$table', NEW.id, 'upsert', $nowMs);
+        END
+      ''');
+      batch.execute('''
+        CREATE TRIGGER IF NOT EXISTS trg_sync_${table}_delete
+        AFTER DELETE ON $table
+        WHEN $notApplyingRemote
+        BEGIN
+          INSERT INTO sync_queue (table_name, local_id, op, changed_at)
+          VALUES ('$table', OLD.id, 'delete', $nowMs);
+        END
+      ''');
+    }
+
+    await batch.commit(noResult: true);
   }
 
   Future<void> _seedInitialData(Database db) async {

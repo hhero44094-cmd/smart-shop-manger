@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'app.dart';
 import 'data/database/database_helper.dart';
+import 'data/services/auth_service.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cash_provider.dart';
 import 'providers/customer_provider.dart';
@@ -14,6 +15,7 @@ import 'providers/report_provider.dart';
 import 'providers/sale_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/supplier_provider.dart';
+import 'providers/sync_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +27,10 @@ Future<void> main() async {
 
   // Initialize local SQLite database
   await DatabaseHelper.instance.database;
+
+  // Firebase (login + cloud sync). Never blocks the offline app: on
+  // failure AuthService.firebaseReady stays false and login is skipped.
+  await AuthService.instance.initializeFirebase();
 
   runApp(
     MultiProvider(
@@ -40,6 +46,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => CashProvider()),
         ChangeNotifierProvider(create: (_) => ExpenseProvider()),
         ChangeNotifierProvider(create: (_) => ReportProvider()),
+        ChangeNotifierProvider(create: (_) => SyncProvider()),
       ],
       child: const SmartShopApp(),
     ),

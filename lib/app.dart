@@ -5,6 +5,7 @@ import 'core/localization/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/navigation/main_shell.dart';
 import 'presentation/screens/auth/lock_screen.dart';
+import 'presentation/screens/auth/login_screen.dart';
 import 'presentation/screens/auth/splash_screen.dart';
 import 'presentation/screens/cash/cash_history_screen.dart';
 import 'presentation/screens/cash/cash_management_screen.dart';
@@ -54,6 +55,7 @@ class SmartShopApp extends StatelessWidget {
       routes: {
         AppRoutes.splash: (_) => const SplashScreen(),
         AppRoutes.lock: (_) => const LockScreen(),
+        AppRoutes.login: (_) => const LoginScreen(),
         AppRoutes.mainShell: (_) => const MainShell(),
         AppRoutes.newSale: (_) => const NewSaleScreen(),
         AppRoutes.salesHistory: (_) => const SalesHistoryScreen(),

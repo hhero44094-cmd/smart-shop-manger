@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1041857564832",
+    "project_id": "smart-shop-manager-24a6b",
+    "storage_bucket": "smart-shop-manager-24a6b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1041857564832:android:4404a30f9644fde495b9c5",
+        "android_client_info": {
+          "package_name": "com.fj.smart_shop_manager"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1041857564832-0eajk3t2va7nb742cst3diieuqagmklb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fj.smart_shop_manager",
+            "certificate_hash": "f69178f62b531dcd0dbfa360601d173d3901809f"
+          }
+        },
+        {
+          "client_id": "1041857564832-h0uvbshe1unhdm83kl3rqrit58e66u2a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0XbhWgJJ-iO_iA-f7S_JikR0JgOEMFP0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1041857564832-h0uvbshe1unhdm83kl3rqrit58e66u2a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

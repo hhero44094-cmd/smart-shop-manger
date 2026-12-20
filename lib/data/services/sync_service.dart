@@ -1,0 +1,712 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
+
+import '../database/database_helper.dart';
+import 'auth_service.dart';
+import 'sync_tables.dart';
+
+/// Observable sync state for the UI (settings screen / status chips).
+class SyncStatus {
+  const SyncStatus({
+    this.syncing = false,
+    this.lastSyncAt,
+    this.pendingCount = 0,
+    this.error,
+  });
+
+  final bool syncing;
+  final DateTime? lastSyncAt;
+  final int pendingCount;
+  final String? error;
+
+  SyncStatus copyWith({
+    bool? syncing,
+    DateTime? lastSyncAt,
+    int? pendingCount,
+    String? error,
+    bool clearError = false,
+  }) {
+    return SyncStatus(
+      syncing: syncing ?? this.syncing,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+      pendingCount: pendingCount ?? this.pendingCount,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+/// Generic row-sync engine between local SQLite and Firestore.
+///
+/// Layout: `users/{uid}/rows/{table}__{cloudId}` documents with fields
+/// `table`, `data` (row columns, FK columns translated to cloud ids),
+/// `updated_at` (epoch ms), `deleted` (tombstone flag) and `device_id`.
+///
+/// Local SQLite is the source of truth: the app works fully offline, change
+/// triggers queue local edits, and [syncNow] pulls remote changes first and
+/// then pushes the queue. Conflicts resolve last-write-wins by `updated_at`.
+class SyncService {
+  SyncService._();
+  static final SyncService instance = SyncService._();
+
+  final ValueNotifier<SyncStatus> status = ValueNotifier(const SyncStatus());
+
+  bool _running = false;
+  static const Uuid _uuid = Uuid();
+
+  CollectionReference<Map<String, dynamic>> _rowsRef(String uid) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('rows');
+  }
+
+  /// Runs one pull + push cycle. Safe to call often: no-ops when logged
+  /// out, when Firebase is unavailable, or while a sync is already running.
+  /// Never throws; failures land in [status] so the UI can show them.
+  Future<void> syncNow() async {
+    if (_running) return;
+    final user = AuthService.instance.currentUser;
+    if (user == null || !AuthService.instance.firebaseReady) {
+      await refreshPendingCount();
+      return;
+    }
+    _running = true;
+    status.value = status.value.copyWith(syncing: true, clearError: true);
+    try {
+      final db = await DatabaseHelper.instance.database;
+
+      // One local database belongs to one cloud account. If a different
+      // account logs in on this phone, refuse to sync rather than mixing
+      // two shops' data into one account.
+      final boundUid = await _meta(db, 'account_uid');
+      if (boundUid == null) {
+        await _setMeta(db, 'account_uid', user.uid);
+      } else if (boundUid != user.uid) {
+        status.value = status.value.copyWith(
+          syncing: false,
+          error:
+              'This phone already has another account\'s shop data. '
+              'Sync is paused to protect both shops. Log back in with the '
+              'original account, or clear the app data to start fresh.',
+        );
+        return;
+      }
+
+      await _pull(db, user.uid);
+      await _enqueueUnmappedRows(db);
+      await _push(db, user.uid);
+
+      final now = DateTime.now();
+      await _setMeta(db, 'last_sync_at', now.millisecondsSinceEpoch.toString());
+      status.value = status.value.copyWith(
+        syncing: false,
+        lastSyncAt: now,
+        pendingCount: await _pendingCount(db),
+        clearError: true,
+      );
+    } catch (e) {
+      status.value = status.value.copyWith(
+        syncing: false,
+        error: _friendlySyncError(e),
+      );
+      await refreshPendingCount();
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> refreshPendingCount() async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      final lastSyncMs = int.tryParse(await _meta(db, 'last_sync_at') ?? '');
+      status.value = status.value.copyWith(
+        pendingCount: await _pendingCount(db),
+        lastSyncAt: lastSyncMs == null
+            ? status.value.lastSyncAt
+            : DateTime.fromMillisecondsSinceEpoch(lastSyncMs),
+      );
+    } catch (_) {
+      // Status display only; never let it break the app.
+    }
+  }
+
+  // ---------------------------------------------------------------- meta
+
+  Future<String?> _meta(Database db, String key) async {
+    final rows = await db.query(
+      'sync_meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> _setMeta(Database db, String key, String value) async {
+    await db.insert('sync_meta', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<String> _deviceId(Database db) async {
+    var id = await _meta(db, 'device_id');
+    if (id == null) {
+      id = _uuid.v4();
+      await _setMeta(db, 'device_id', id);
+    }
+    return id;
+  }
+
+  Future<int> _pendingCount(Database db) async {
+    final rows = await db.rawQuery('SELECT COUNT(*) AS c FROM sync_queue');
+    return (rows.first['c'] as num?)?.toInt() ?? 0;
+  }
+
+  // ---------------------------------------------------------------- pull
+
+  Future<void> _pull(Database db, String uid) async {
+    var lastPullMs = int.tryParse(await _meta(db, 'last_pull_ms') ?? '') ?? 0;
+    final rowsRef = _rowsRef(uid);
+
+    while (true) {
+      Query<Map<String, dynamic>> query = rowsRef
+          .where('updated_at', isGreaterThan: lastPullMs)
+          .orderBy('updated_at')
+          .limit(500);
+      final snapshot = await query.get();
+      if (snapshot.docs.isEmpty) break;
+
+      final docs = snapshot.docs
+          .map((d) => _RemoteRow.fromDoc(d.id, d.data()))
+          .where((r) => SyncTables.syncable.contains(r.table))
+          .toList();
+
+      final stuck = await _applyRemote(db, docs);
+      if (stuck) {
+        // Some rows could not be applied yet (missing parent row). Keep
+        // last_pull_ms where it is so they are retried on the next sync
+        // instead of being skipped forever. Applying is idempotent.
+        break;
+      }
+
+      final maxUpdated = docs.fold<int>(
+        lastPullMs,
+        (m, r) => r.updatedAt > m ? r.updatedAt : m,
+      );
+      if (maxUpdated == lastPullMs) break;
+      lastPullMs = maxUpdated;
+      await _setMeta(db, 'last_pull_ms', lastPullMs.toString());
+      if (snapshot.docs.length < 500) break;
+    }
+  }
+
+  /// Applies pulled documents. Returns true if any document is stuck
+  /// (its parent row has not arrived yet).
+  Future<bool> _applyRemote(Database db, List<_RemoteRow> docs) async {
+    if (docs.isEmpty) return false;
+    var stuck = false;
+
+    await db.transaction((txn) async {
+      // Silence change-capture triggers while applying remote rows.
+      await txn.insert('sync_meta', {
+        'key': 'applying_remote',
+        'value': '1',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      try {
+        // Upserts parents-first, repeated passes until everything lands.
+        final upserts = docs.where((d) => !d.deleted).toList()
+          ..sort(
+            (a, b) => SyncTables.applyOrder
+                .indexOf(a.table)
+                .compareTo(SyncTables.applyOrder.indexOf(b.table)),
+          );
+        var remaining = upserts;
+        while (remaining.isNotEmpty) {
+          final deferred = <_RemoteRow>[];
+          var progress = false;
+          for (final doc in remaining) {
+            if (await _applyUpsert(txn, doc)) {
+              progress = true;
+            } else {
+              deferred.add(doc);
+            }
+          }
+          if (!progress) {
+            stuck = true;
+            break;
+          }
+          remaining = deferred;
+        }
+
+        // Deletes children-first so foreign keys do not block them.
+        final deletes = docs.where((d) => d.deleted).toList()
+          ..sort(
+            (a, b) => SyncTables.applyOrder
+                .indexOf(b.table)
+                .compareTo(SyncTables.applyOrder.indexOf(a.table)),
+          );
+        var remainingDeletes = deletes;
+        while (remainingDeletes.isNotEmpty) {
+          final deferred = <_RemoteRow>[];
+          var progress = false;
+          for (final doc in remainingDeletes) {
+            if (await _applyDelete(txn, doc)) {
+              progress = true;
+            } else {
+              deferred.add(doc);
+            }
+          }
+          if (!progress) {
+            stuck = true;
+            break;
+          }
+          remainingDeletes = deferred;
+        }
+      } finally {
+        await txn.insert('sync_meta', {
+          'key': 'applying_remote',
+          'value': '0',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+    return stuck;
+  }
+
+  Future<Map<String, Object?>?> _mapByCloudId(
+    DatabaseExecutor db,
+    String table,
+    String cloudId,
+  ) async {
+    final rows = await db.query(
+      'sync_map',
+      where: 'table_name = ? AND cloud_id = ?',
+      whereArgs: [table, cloudId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> _saveMap(
+    DatabaseExecutor db,
+    String table,
+    int localId,
+    String cloudId,
+    int remoteUpdatedAt,
+  ) async {
+    await db.insert('sync_map', {
+      'table_name': table,
+      'local_id': localId,
+      'cloud_id': cloudId,
+      'remote_updated_at': remoteUpdatedAt,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Returns false when the row must wait for a parent row to arrive.
+  Future<bool> _applyUpsert(DatabaseExecutor txn, _RemoteRow doc) async {
+    final existing = await _mapByCloudId(txn, doc.table, doc.cloudId);
+    if (existing != null &&
+        doc.updatedAt <=
+            ((existing['remote_updated_at'] as num?)?.toInt() ?? 0)) {
+      return true; // Already have this (or a newer) version.
+    }
+
+    // Translate FK cloud ids back to local ids.
+    final data = Map<String, Object?>.from(doc.data)..remove('id');
+    final fks = SyncTables.foreignKeys[doc.table] ?? const {};
+    for (final entry in fks.entries) {
+      final cloudFk = data[entry.key];
+      if (cloudFk == null) continue;
+      if (cloudFk is! String) return false;
+      final parent = await _mapByCloudId(txn, entry.value, cloudFk);
+      if (parent == null) return false; // Parent not pulled yet.
+      data[entry.key] = parent['local_id'];
+    }
+
+    int localId;
+    if (doc.table == 'shop_settings') {
+      localId = 1;
+      data['id'] = 1;
+      final rows = await txn.query(
+        'shop_settings',
+        columns: ['id'],
+        where: 'id = 1',
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        await txn.insert('shop_settings', data);
+      } else {
+        await txn.update('shop_settings', data, where: 'id = 1');
+      }
+    } else if (existing != null) {
+      localId = (existing['local_id'] as num).toInt();
+      final updated = await txn.update(
+        doc.table,
+        data,
+        where: 'id = ?',
+        whereArgs: [localId],
+      );
+      if (updated == 0) {
+        // Mapped row vanished locally; recreate it.
+        localId = await txn.insert(doc.table, data);
+      }
+    } else {
+      try {
+        localId = await txn.insert(doc.table, data);
+      } on DatabaseException {
+        // UNIQUE collision (seeded category, same SKU / invoice number...):
+        // adopt the existing local row as this cloud row.
+        final adopted = await _adoptByUniqueColumn(txn, doc, data);
+        if (adopted == null) return false;
+        localId = adopted;
+      }
+    }
+
+    await _saveMap(txn, doc.table, localId, doc.cloudId, doc.updatedAt);
+    return true;
+  }
+
+  Future<int?> _adoptByUniqueColumn(
+    DatabaseExecutor txn,
+    _RemoteRow doc,
+    Map<String, Object?> data,
+  ) async {
+    final uniqueColumn = SyncTables.uniqueColumns[doc.table];
+    if (uniqueColumn == null || data[uniqueColumn] == null) return null;
+    final rows = await txn.query(
+      doc.table,
+      columns: ['id'],
+      where: '$uniqueColumn = ?',
+      whereArgs: [data[uniqueColumn]],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final localId = (rows.first['id'] as num).toInt();
+    await txn.update(doc.table, data, where: 'id = ?', whereArgs: [localId]);
+    return localId;
+  }
+
+  /// Returns false when children still reference the row.
+  Future<bool> _applyDelete(DatabaseExecutor txn, _RemoteRow doc) async {
+    final existing = await _mapByCloudId(txn, doc.table, doc.cloudId);
+    if (existing == null) return true; // Never had it locally.
+    final localId = (existing['local_id'] as num).toInt();
+    try {
+      await txn.delete(doc.table, where: 'id = ?', whereArgs: [localId]);
+    } on DatabaseException {
+      return false; // Children still present; retry after their deletes.
+    }
+    await txn.delete(
+      'sync_map',
+      where: 'table_name = ? AND cloud_id = ?',
+      whereArgs: [doc.table, doc.cloudId],
+    );
+    return true;
+  }
+
+  // ---------------------------------------------------------------- push
+
+  /// Queues every local row that has never been synced (first login on a
+  /// phone that already has shop data, seeded rows, restored backups...).
+  Future<void> _enqueueUnmappedRows(Database db) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final batch = db.batch();
+    for (final table in SyncTables.syncable) {
+      batch.execute(
+        'INSERT INTO sync_queue (table_name, local_id, op, changed_at) '
+        'SELECT \'$table\', t.id, \'upsert\', $nowMs FROM $table t '
+        'WHERE NOT EXISTS (SELECT 1 FROM sync_map m '
+        'WHERE m.table_name = \'$table\' AND m.local_id = t.id) '
+        'AND NOT EXISTS (SELECT 1 FROM sync_queue q '
+        'WHERE q.table_name = \'$table\' AND q.local_id = t.id)',
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> _push(Database db, String uid) async {
+    final deviceId = await _deviceId(db);
+    final rowsRef = _rowsRef(uid);
+
+    // Loop: pushing a row can enqueue its unmapped parents, which then
+    // need pushing in the same cycle.
+    for (var round = 0; round < 10; round++) {
+      final queue = await db.query('sync_queue', orderBy: 'id ASC');
+      if (queue.isEmpty) return;
+
+      // Coalesce: keep only the latest op per row.
+      final latestByKey = <String, Map<String, Object?>>{};
+      for (final entry in queue) {
+        latestByKey['${entry['table_name']}__${entry['local_id']}'] = entry;
+      }
+      final entries = latestByKey.values.toList()
+        ..sort(
+          (a, b) =>
+              (a['id'] as num).toInt().compareTo((b['id'] as num).toInt()),
+        );
+
+      final nowMs = await _nextPushTimestamp(db);
+      var progressed = false;
+
+      for (var start = 0; start < entries.length; start += 400) {
+        final chunk = entries.skip(start).take(400).toList();
+        final batch = FirebaseFirestore.instance.batch();
+        final doneQueueIds = <int>[];
+        final mapUpdates = <(String, int, String)>[]; // table, localId, cloudId
+        final mapDeletes = <(String, String)>[]; // table, cloudId
+
+        for (final entry in chunk) {
+          final table = entry['table_name'] as String;
+          final localId = (entry['local_id'] as num).toInt();
+          final op = entry['op'] as String;
+          if (!SyncTables.syncable.contains(table)) {
+            doneQueueIds.add((entry['id'] as num).toInt());
+            continue;
+          }
+
+          if (op == 'delete') {
+            final map = await _mapByLocalId(db, table, localId);
+            if (map != null) {
+              final cloudId = map['cloud_id'] as String;
+              batch.set(rowsRef.doc('${table}__$cloudId'), {
+                'table': table,
+                'data': <String, Object?>{},
+                'updated_at': nowMs,
+                'deleted': true,
+                'device_id': deviceId,
+              });
+              mapDeletes.add((table, cloudId));
+            }
+            doneQueueIds.add((entry['id'] as num).toInt());
+            continue;
+          }
+
+          final rows = await db.query(
+            table,
+            where: 'id = ?',
+            whereArgs: [localId],
+            limit: 1,
+          );
+          if (rows.isEmpty) {
+            // Row was deleted after being queued; the delete entry (or a
+            // later round) handles the tombstone.
+            doneQueueIds.add((entry['id'] as num).toInt());
+            continue;
+          }
+          final row = rows.first;
+
+          final cloudId = await _ensureCloudId(db, table, localId, row);
+          final data = await _rowToCloudData(db, table, row);
+          if (data == null) {
+            // A referenced parent row is missing locally; leave this entry
+            // queued and try again next sync instead of pushing broken FKs.
+            continue;
+          }
+
+          batch.set(rowsRef.doc('${table}__$cloudId'), {
+            'table': table,
+            'data': data,
+            'updated_at': nowMs,
+            'deleted': false,
+            'device_id': deviceId,
+          });
+          mapUpdates.add((table, localId, cloudId));
+          doneQueueIds.add((entry['id'] as num).toInt());
+        }
+
+        if (doneQueueIds.isEmpty) continue;
+        await batch.commit();
+        progressed = true;
+
+        await db.transaction((txn) async {
+          for (final (table, localId, cloudId) in mapUpdates) {
+            await _saveMap(txn, table, localId, cloudId, nowMs);
+          }
+          for (final (table, cloudId) in mapDeletes) {
+            await txn.delete(
+              'sync_map',
+              where: 'table_name = ? AND cloud_id = ?',
+              whereArgs: [table, cloudId],
+            );
+          }
+          // Remove every queued entry for rows we just pushed (including
+          // older coalesced duplicates), but keep entries created while
+          // the batch was in flight.
+          final maxDoneId = doneQueueIds.reduce((a, b) => a > b ? a : b);
+          final pushedKeys = <String>{
+            for (final entry in chunk)
+              if (doneQueueIds.contains((entry['id'] as num).toInt()))
+                '${entry['table_name']}__${entry['local_id']}',
+          };
+          final pending = await txn.query(
+            'sync_queue',
+            where: 'id <= ?',
+            whereArgs: [maxDoneId],
+          );
+          for (final entry in pending) {
+            if (pushedKeys.contains(
+              '${entry['table_name']}__${entry['local_id']}',
+            )) {
+              await txn.delete(
+                'sync_queue',
+                where: 'id = ?',
+                whereArgs: [entry['id']],
+              );
+            }
+          }
+        });
+      }
+
+      if (!progressed) return; // Everything left is stuck; retry next sync.
+    }
+  }
+
+  /// Monotonic push timestamp so this device's writes always order after
+  /// anything it has already pulled or pushed (clock-skew guard for LWW).
+  Future<int> _nextPushTimestamp(Database db) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final lastPull = int.tryParse(await _meta(db, 'last_pull_ms') ?? '') ?? 0;
+    final lastPush = int.tryParse(await _meta(db, 'last_push_ms') ?? '') ?? 0;
+    var ts = now;
+    if (ts <= lastPull) ts = lastPull + 1;
+    if (ts <= lastPush) ts = lastPush + 1;
+    await _setMeta(db, 'last_push_ms', ts.toString());
+    return ts;
+  }
+
+  Future<Map<String, Object?>?> _mapByLocalId(
+    DatabaseExecutor db,
+    String table,
+    int localId,
+  ) async {
+    final rows = await db.query(
+      'sync_map',
+      where: 'table_name = ? AND local_id = ?',
+      whereArgs: [table, localId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  /// Returns the cloud id for a local row, creating (and remembering) one
+  /// when needed. Newly mapped parent rows are queued so their data is
+  /// pushed in the same sync cycle.
+  Future<String> _ensureCloudId(
+    Database db,
+    String table,
+    int localId,
+    Map<String, Object?> row,
+  ) async {
+    final existing = await _mapByLocalId(db, table, localId);
+    if (existing != null) return existing['cloud_id'] as String;
+
+    final cloudId = SyncTables.deterministicCloudId(table, row) ?? _uuid.v4();
+    // A deterministic id may already be mapped to a different local row
+    // (e.g. seed category adopted during pull). Reuse that mapping target
+    // only when it is this row; otherwise fall back to a uuid.
+    final clash = await _mapByCloudId(db, table, cloudId);
+    if (clash != null && (clash['local_id'] as num).toInt() != localId) {
+      final fallback = _uuid.v4();
+      await _saveMap(db, table, localId, fallback, 0);
+      return fallback;
+    }
+    await _saveMap(db, table, localId, cloudId, 0);
+    return cloudId;
+  }
+
+  /// Converts a local row to its cloud form (FK ids -> cloud ids).
+  /// Returns null when a referenced parent row no longer exists locally.
+  Future<Map<String, Object?>?> _rowToCloudData(
+    Database db,
+    String table,
+    Map<String, Object?> row,
+  ) async {
+    final data = Map<String, Object?>.from(row)..remove('id');
+    final fks = SyncTables.foreignKeys[table] ?? const {};
+    for (final entry in fks.entries) {
+      final localFk = data[entry.key];
+      if (localFk == null) continue;
+      final parentId = (localFk as num).toInt();
+      final parentRows = await db.query(
+        entry.value,
+        where: 'id = ?',
+        whereArgs: [parentId],
+        limit: 1,
+      );
+      if (parentRows.isEmpty) return null;
+      final wasMapped = await _mapByLocalId(db, entry.value, parentId);
+      data[entry.key] = await _ensureCloudId(
+        db,
+        entry.value,
+        parentId,
+        parentRows.first,
+      );
+      if (wasMapped == null) {
+        // Parent has never been pushed; queue it for this sync cycle.
+        await db.insert('sync_queue', {
+          'table_name': entry.value,
+          'local_id': parentId,
+          'op': 'upsert',
+          'changed_at': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+    }
+    return data;
+  }
+
+  String _friendlySyncError(Object e) {
+    if (e is FirebaseException) {
+      switch (e.code) {
+        case 'unavailable':
+        case 'network-request-failed':
+          return 'No internet connection. Changes are saved on this phone '
+              'and will sync when you are back online.';
+        case 'permission-denied':
+          return 'Cloud sync was denied. Please log in again.';
+        case 'unauthenticated':
+          return 'Session expired. Please log in again to sync.';
+        default:
+          return 'Sync failed (${e.code}). Your data is safe on this phone.';
+      }
+    }
+    return 'Sync failed. Your data is safe on this phone.';
+  }
+}
+
+class _RemoteRow {
+  _RemoteRow({
+    required this.table,
+    required this.cloudId,
+    required this.data,
+    required this.updatedAt,
+    required this.deleted,
+  });
+
+  factory _RemoteRow.fromDoc(String docId, Map<String, dynamic> fields) {
+    final table = (fields['table'] as String?) ?? '';
+    final prefix = '${table}__';
+    final cloudId = docId.startsWith(prefix)
+        ? docId.substring(prefix.length)
+        : docId;
+    final rawData = fields['data'];
+    return _RemoteRow(
+      table: table,
+      cloudId: cloudId,
+      data: rawData is Map
+          ? rawData.map((k, v) => MapEntry(k.toString(), v))
+          : <String, Object?>{},
+      updatedAt: (fields['updated_at'] as num?)?.toInt() ?? 0,
+      deleted: fields['deleted'] == true,
+    );
+  }
+
+  final String table;
+  final String cloudId;
+  final Map<String, Object?> data;
+  final int updatedAt;
+  final bool deleted;
+}

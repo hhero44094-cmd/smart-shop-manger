@@ -6,7 +6,9 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/security_utils.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../data/services/auth_service.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../providers/sync_provider.dart';
 import '../../navigation/main_shell.dart';
 import '../../widgets/app_card.dart';
 
@@ -488,6 +490,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           ),
           const SizedBox(height: 14),
 
+          const _AccountSyncCard(),
+          const SizedBox(height: 14),
+
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(
@@ -671,6 +676,196 @@ class _SettingsTile extends StatelessWidget {
         ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Cloud account + sync status card (email, last sync, Sync now, logout).
+class _AccountSyncCard extends StatelessWidget {
+  const _AccountSyncCard();
+
+  String _lastSyncText(DateTime? lastSyncAt) {
+    if (lastSyncAt == null) return 'Not synced yet';
+    final now = DateTime.now();
+    final diff = now.difference(lastSyncAt);
+    if (diff.inSeconds < 60) return 'Synced just now';
+    if (diff.inMinutes < 60) return 'Synced ${diff.inMinutes} min ago';
+    if (diff.inHours < 24) return 'Synced ${diff.inHours} h ago';
+    return 'Synced ${lastSyncAt.day}/${lastSyncAt.month}/${lastSyncAt.year}';
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will be logged out of your cloud account and syncing will '
+          'stop. Your shop data stays saved on this phone — nothing is '
+          'deleted. Log in again with the same account to resume syncing.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.alertRed,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await AuthService.instance.signOut();
+    if (!context.mounted) return;
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sync = context.watch<SyncProvider>();
+    final status = sync.status;
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.emeraldSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.cloud_done_outlined,
+                  color: AppColors.emerald,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Cloud Account & Sync',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(
+                      !sync.firebaseReady
+                          ? 'Cloud unavailable — app is working offline'
+                          : sync.isLoggedIn
+                          ? (sync.accountEmail ?? 'Logged in')
+                          : 'Not logged in',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (sync.firebaseReady && sync.isLoggedIn) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                  status.syncing
+                      ? Icons.sync_rounded
+                      : status.error != null
+                      ? Icons.cloud_off_outlined
+                      : Icons.check_circle_outline_rounded,
+                  size: 16,
+                  color: status.error != null
+                      ? AppColors.alertRed
+                      : AppColors.emerald,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    status.syncing
+                        ? 'Syncing...'
+                        : '${_lastSyncText(status.lastSyncAt)}'
+                              '${status.pendingCount > 0 ? ' • ${status.pendingCount} change(s) waiting' : ''}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            if (status.error != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                status.error!,
+                style: const TextStyle(color: AppColors.alertRed, fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: status.syncing ? null : sync.syncNow,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.emerald,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: status.syncing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.sync_rounded, size: 18),
+                    label: const Text('Sync now'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _confirmLogout(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.alertRed,
+                      side: const BorderSide(color: AppColors.alertRed),
+                    ),
+                    icon: const Icon(Icons.logout_rounded, size: 18),
+                    label: const Text('Log out'),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (sync.firebaseReady && !sync.isLoggedIn) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.login),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.emerald,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.login_rounded, size: 18),
+                label: const Text('Log in to sync'),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

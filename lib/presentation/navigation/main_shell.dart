@@ -14,6 +14,7 @@ class AppRoutes {
 
   static const String splash = '/';
   static const String lock = '/lock';
+  static const String login = '/login';
   static const String mainShell = '/main';
   static const String newSale = '/new-sale';
   static const String salesHistory = '/sales-history';

@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/backup_repository.dart';
+import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
@@ -57,6 +58,15 @@ class _SplashScreenState extends State<SplashScreen>
     } catch (_) {}
 
     if (!mounted) return;
+
+    // Cloud account gate: when Firebase is available and nobody is logged
+    // in, show login first. If Firebase failed to initialise, skip login
+    // so the shopkeeper is never locked out of their local data.
+    final authService = AuthService.instance;
+    if (authService.firebaseReady && !authService.isLoggedIn) {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+      return;
+    }
 
     if (settingsProvider.settings.appLockEnabled) {
       Navigator.of(context).pushReplacementNamed(AppRoutes.lock);
