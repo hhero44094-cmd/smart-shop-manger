@@ -1,7 +1,7 @@
 name: smart_shop_manager
 description: Smart Shop Manager - Offline Android Accounting & Inventory App for Retail Stores.
 publish_to: 'none'
-version: 1.4.0+6
+version: 1.5.0+7
 
 environment:
   sdk: ^3.9.0

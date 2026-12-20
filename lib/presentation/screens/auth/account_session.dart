@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -74,12 +75,32 @@ Future<void> logoutAccount(BuildContext context) async {
   ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
 }
 
-/// Opens the logged-in account's own database, downloads its cloud data
-/// BEFORE entering the app (loading screen shown meanwhile), then runs
-/// the PIN flow. This is the single entry path used by splash (already
-/// logged in) and by the login screen (just logged in), which fixes
-/// both "previous account's data shows" and "data appears only after
-/// restarting the app".
+/// Quick reachability probe so a first login with no internet opens
+/// immediately instead of waiting on Firestore network timeouts.
+/// DNS failure/timeout = treat as offline; the background sync will
+/// retry on its own when connectivity returns.
+Future<bool> _isOnline() async {
+  try {
+    final result = await InternetAddress.lookup(
+      'firestore.googleapis.com',
+    ).timeout(const Duration(milliseconds: 1500));
+    return result.isNotEmpty && result.first.rawAddress.isNotEmpty;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Opens the logged-in account's own database and enters the app,
+/// then runs the PIN flow. This is the single entry path used by
+/// splash (already logged in) and by the login screen (just logged
+/// in), which fixes both "previous account's data shows" and "data
+/// appears only after restarting the app".
+///
+/// Entry speed (v1.5): if this account already has local shop data,
+/// the app opens IMMEDIATELY and sync runs in the background (the
+/// dataRevision listener refreshes screens when changes arrive).
+/// The loading screen is only for an account's first login on this
+/// phone, capped at 8s, and skipped entirely when offline.
 Future<void> goToAppAfterLogin(BuildContext context) async {
   final user = AuthService.instance.currentUser;
   if (user == null) {
@@ -87,19 +108,6 @@ Future<void> goToAppAfterLogin(BuildContext context) async {
     return;
   }
 
-  // Show the loading screen while the account DB opens and the first
-  // sync pull completes. Capped at 20s: offline or slow networks enter
-  // the app with local data instead of hanging, and the background
-  // sync + dataRevision listener refresh screens when data arrives.
-  final navigator = Navigator.of(context);
-  unawaited(
-    navigator.push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => const ShopDataLoadingScreen(),
-      ),
-    ),
-  );
   try {
     if (DatabaseHelper.instance.activeAccountUid != user.uid) {
       // Switching accounts: drop every trace of the previous one first.
@@ -107,12 +115,37 @@ Future<void> goToAppAfterLogin(BuildContext context) async {
       resetAllProviders(context);
     }
     await DatabaseHelper.instance.openForAccount(user.uid);
-    await SyncService.instance.syncNow().timeout(
-      const Duration(seconds: 20),
-      onTimeout: () {},
-    );
+
+    final hasLocalData = await SyncService.instance.hasLocalShopData();
+    if (!hasLocalData && context.mounted && await _isOnline()) {
+      // First login on this phone: download the cloud shop before
+      // entering, but never wait more than 8 seconds. Only the pull
+      // blocks; the push runs in background after entering. If the
+      // cap hits, the pull keeps running and dataRevision refreshes
+      // the screens when the data lands.
+      if (!context.mounted) return;
+      final navigator = Navigator.of(context);
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => const ShopDataLoadingScreen(),
+          ),
+        ),
+      );
+      try {
+        await SyncService.instance
+            .syncNow(pullOnly: true)
+            .timeout(const Duration(seconds: 8), onTimeout: () {});
+      } finally {
+        if (navigator.canPop()) navigator.pop();
+      }
+    }
     if (context.mounted) await reloadAllProviders(context);
-    // Daily auto-backup check, silently in background (per account DB).
+    // Sync (and daily auto-backup check) silently in background.
+    // Returning users reach here without any loading wait; pulled
+    // changes refresh open screens via dataRevision.
+    unawaited(SyncService.instance.syncNow());
     unawaited(() async {
       try {
         await BackupRepository().checkAndRunAutoBackup();
@@ -124,8 +157,6 @@ Future<void> goToAppAfterLogin(BuildContext context) async {
     try {
       if (context.mounted) await reloadAllProviders(context);
     } catch (_) {}
-  } finally {
-    if (navigator.canPop()) navigator.pop();
   }
   if (!context.mounted) return;
 

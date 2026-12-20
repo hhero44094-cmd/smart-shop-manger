@@ -89,7 +89,45 @@ class SyncService {
   /// then runs again if the account changed meanwhile (login flow relies
   /// on this to actually pull the new account's data). Never throws;
   /// failures land in [status] so the UI can show them.
-  Future<void> syncNow() async {
+  /// True when this account's local database already holds shop data
+  /// (or has completed a sync before), so the app can open instantly
+  /// from local data and sync in the background. False only on the
+  /// first login of an account on this phone, when the cloud copy
+  /// still has to be downloaded before there is anything to show.
+  /// A brand-new shop that finished its first sync counts as having
+  /// data (last_sync_at is set) even if it only has seed categories.
+  Future<bool> hasLocalShopData() async {
+    if (!DatabaseHelper.instance.hasOpenDatabase) return false;
+    try {
+      final db = await DatabaseHelper.instance.database;
+      final rows = await db.rawQuery(
+        'SELECT '
+        "(SELECT value FROM sync_meta WHERE key = 'last_pull_ms') AS pull_ms, "
+        "(SELECT value FROM sync_meta WHERE key = 'last_sync_at') AS sync_at, "
+        'EXISTS(SELECT 1 FROM products) AS has_products, '
+        'EXISTS(SELECT 1 FROM sales) AS has_sales, '
+        'EXISTS(SELECT 1 FROM customers) AS has_customers, '
+        'EXISTS(SELECT 1 FROM suppliers) AS has_suppliers, '
+        'EXISTS(SELECT 1 FROM purchases) AS has_purchases, '
+        'EXISTS(SELECT 1 FROM expenses) AS has_expenses',
+      );
+      if (rows.isEmpty) return false;
+      final row = rows.first;
+      final pullMs = int.tryParse(row['pull_ms'] as String? ?? '') ?? 0;
+      if (pullMs > 0) return true;
+      if ((row['sync_at'] as String?)?.isNotEmpty ?? false) return true;
+      return row.values.skip(2).any((v) => (v as num?)?.toInt() == 1);
+    } catch (_) {
+      // If in doubt, treat as returning user: opening instantly with
+      // local data and syncing in background is always safe.
+      return true;
+    }
+  }
+
+  /// [pullOnly] downloads cloud changes without pushing the local
+  /// queue — used on first login, where only the download matters
+  /// for showing data; the push runs right after entering the app.
+  Future<void> syncNow({bool pullOnly = false}) async {
     var waited = false;
     while (_running) {
       waited = true;
@@ -97,17 +135,20 @@ class SyncService {
     }
     if (waited) {
       // Account may have switched while we waited; run for whoever is
-      // logged in now. Same account: the finished run already covered us.
+      // logged in now. Same account: the finished run already covered
+      // us, unless it was pull-only and this call also needs to push.
       final uid = AuthService.instance.currentUser?.uid;
-      if (uid == null || uid == _lastRunUid) return;
+      if (uid == null) return;
+      if (uid == _lastRunUid && (pullOnly || !_lastRunPullOnly)) return;
     }
-    _runningFuture = _syncNowInternal();
+    _runningFuture = _syncNowInternal(pullOnly: pullOnly);
     await _runningFuture;
   }
 
   String? _lastRunUid;
+  bool _lastRunPullOnly = false;
 
-  Future<void> _syncNowInternal() async {
+  Future<void> _syncNowInternal({bool pullOnly = false}) async {
     final user = AuthService.instance.currentUser;
     if (user == null || !AuthService.instance.firebaseReady) {
       await refreshPendingCount();
@@ -120,6 +161,7 @@ class SyncService {
     final generation = _generation;
     _running = true;
     _lastRunUid = user.uid;
+    _lastRunPullOnly = pullOnly;
     status.value = status.value.copyWith(syncing: true, clearError: true);
     try {
       final db = await DatabaseHelper.instance.database;
@@ -127,6 +169,24 @@ class SyncService {
       final applied = await _pull(db, user.uid, generation);
       if (applied > 0) dataRevision.value++;
       if (!_stillCurrent(generation, user.uid)) return;
+      if (pullOnly) {
+        // First-login download done. Mark the account as synced so
+        // later opens are instant even for a brand-new empty shop;
+        // the caller runs a full sync (push) right after entering.
+        final now = DateTime.now();
+        await _setMeta(
+          db,
+          'last_sync_at',
+          now.millisecondsSinceEpoch.toString(),
+        );
+        status.value = status.value.copyWith(
+          syncing: false,
+          lastSyncAt: now,
+          pendingCount: await _pendingCount(db),
+          clearError: true,
+        );
+        return;
+      }
       await _enqueueUnmappedRows(db);
       await _push(db, user.uid, generation);
       if (!_stillCurrent(generation, user.uid)) return;
