@@ -24,22 +24,11 @@ tasks.register<Delete>("clean") {
 }
 
 // AGP lint crashes on some plugin sources (CommentDetector / List.removeLast);
-// lint is not needed for this release build.
+// lint is not needed for this release build, so disable its tasks.
 subprojects {
-    plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-            lint {
-                checkReleaseBuilds = false
-                abortOnError = false
-            }
-        }
-    }
-    plugins.withId("com.android.application") {
-        extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
-            lint {
-                checkReleaseBuilds = false
-                abortOnError = false
-            }
+    tasks.configureEach {
+        if (name.startsWith("lint")) {
+            enabled = false
         }
     }
 }
