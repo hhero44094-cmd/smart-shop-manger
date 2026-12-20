@@ -193,7 +193,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                       _InfoRow(
                         icon: Icons.person_outline,
                         label: 'Customer',
-                        value: _sale!.customerName,
+                        value: _customer?.name ?? _sale!.customerName,
                       ),
                     ],
                   ),
@@ -387,18 +387,19 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: _DetailsActionButton(
+                        icon: Icons.print_outlined,
+                        label: 'Print Invoice',
                         onPressed: _printInvoice,
-                        icon: const Icon(Icons.print_outlined, size: 18),
-                        label: const Text('Print Invoice'),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: ElevatedButton.icon(
+                      child: _DetailsActionButton(
+                        icon: Icons.share_outlined,
+                        label: 'Share PDF',
+                        primary: true,
                         onPressed: _sharePdf,
-                        icon: const Icon(Icons.share_outlined, size: 18),
-                        label: const Text('Share'),
                       ),
                     ),
                   ],
@@ -409,7 +410,10 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: _DetailsActionButton(
+                        icon: Icons.visibility_outlined,
+                        label: 'Preview',
+                        compact: true,
                         onPressed: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -418,15 +422,16 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                             ),
                           );
                         },
-                        icon: const Icon(Icons.visibility_outlined, size: 17),
-                        label: const Text('Preview'),
                       ),
                     ),
                     if (!_sale!.isVoid &&
                         _sale!.items.any((i) => i.returnableQuantity > 0)) ...[
                       const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: _DetailsActionButton(
+                          icon: Icons.assignment_return_outlined,
+                          label: 'Return',
+                          compact: true,
                           onPressed: () async {
                             final returned = await Navigator.of(context)
                                 .push<bool>(
@@ -439,25 +444,18 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                               _loadDetails();
                             }
                           },
-                          icon: const Icon(
-                            Icons.assignment_return_outlined,
-                            size: 17,
-                          ),
-                          label: const Text('Return'),
                         ),
                       ),
                     ],
                     if (!_sale!.isVoid) ...[
                       const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.alertRed,
-                            side: const BorderSide(color: AppColors.alertRed),
-                          ),
+                        child: _DetailsActionButton(
+                          icon: Icons.block_outlined,
+                          label: 'Void',
+                          compact: true,
+                          destructive: true,
                           onPressed: _voidSale,
-                          icon: const Icon(Icons.block_outlined, size: 17),
-                          label: const Text('Void'),
                         ),
                       ),
                     ],
@@ -529,6 +527,91 @@ class _SummaryLine extends StatelessWidget {
                     ?.copyWith(color: valueColor),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Equal-width action button: icon above a single-line label that never
+/// wraps (scales down instead), consistent height across the row.
+class _DetailsActionButton extends StatelessWidget {
+  const _DetailsActionButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.primary = false,
+    this.destructive = false,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool primary;
+  final bool destructive;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = primary
+        ? Colors.white
+        : destructive
+        ? AppColors.alertRed
+        : AppColors.primaryNavy;
+    final content = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: compact ? 19 : 20, color: foreground),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              color: foreground,
+              fontSize: compact ? 13 : 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+    final height = compact ? 58.0 : 62.0;
+    if (primary) {
+      return SizedBox(
+        height: height,
+        child: ElevatedButton(
+          onPressed: onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.emerald,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: content,
+        ),
+      );
+    }
+    return SizedBox(
+      height: height,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: foreground,
+          side: BorderSide(
+            color: destructive ? AppColors.alertRed : AppColors.border,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: content,
       ),
     );
   }

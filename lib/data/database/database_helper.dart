@@ -25,7 +25,7 @@ class DatabaseHelper {
 
   static const String _legacyDatabaseName = 'smart_shop_manager.db';
   static const String _localDatabaseName = 'smart_shop_local.db';
-  static const int _databaseVersion = 2;
+  static const int _databaseVersion = 3;
 
   static Database? _database;
 
@@ -636,6 +636,28 @@ class DatabaseHelper {
         );
       }
       await batch.commit(noResult: true);
+    }
+    if (oldVersion < 3) {
+      // v3: Sale/SaleReturn toMap() omitted customer_name, so every sale
+      // with a real customer was stored as 'Walk-in Customer' (DB default).
+      // Backfill the snapshot from the customers table; the sync triggers
+      // queue the corrected rows so the cloud copy is fixed too.
+      await db.execute('''
+        UPDATE sales SET customer_name = (
+          SELECT name FROM customers WHERE customers.id = sales.customer_id
+        )
+        WHERE customer_id IS NOT NULL
+          AND customer_name = 'Walk-in Customer'
+          AND EXISTS (SELECT 1 FROM customers WHERE customers.id = sales.customer_id)
+      ''');
+      await db.execute('''
+        UPDATE sale_returns SET customer_name = (
+          SELECT name FROM customers WHERE customers.id = sale_returns.customer_id
+        )
+        WHERE customer_id IS NOT NULL
+          AND customer_name = 'Walk-in Customer'
+          AND EXISTS (SELECT 1 FROM customers WHERE customers.id = sale_returns.customer_id)
+      ''');
     }
   }
 

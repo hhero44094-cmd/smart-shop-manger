@@ -91,12 +91,25 @@ class PurchaseRepository {
           ? 'PAID'
           : (effectivePaid > 0 ? 'PARTIAL' : 'UNPAID');
       final discountRatio = subtotal > 0 ? totalAmount / subtotal : 1.0;
+      // Suppliers table is the source of truth for the name snapshot.
+      var resolvedSupplierName = supplierName.trim();
+      final sRows = await txn.query(
+        'suppliers',
+        columns: ['company_name'],
+        where: 'id = ?',
+        whereArgs: [supplierId],
+        limit: 1,
+      );
+      if (sRows.isEmpty) throw StateError('Selected supplier not found.');
+      final liveSupplier = (sRows.first['company_name'] as String? ?? '')
+          .trim();
+      if (liveSupplier.isNotEmpty) resolvedSupplierName = liveSupplier;
       final purchaseNumber = await _settingsRepository
           .generateNextPurchaseNumber(txn: txn);
       final purchase = Purchase(
         purchaseNumber: purchaseNumber,
         supplierId: supplierId,
-        supplierName: supplierName,
+        supplierName: resolvedSupplierName,
         subtotal: subtotal,
         discountAmount: clampedDiscount,
         totalAmount: totalAmount,

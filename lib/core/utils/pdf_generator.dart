@@ -180,7 +180,7 @@ class PdfGenerator {
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      sale.customerName,
+                      customer?.name ?? sale.customerName,
                       style: pw.TextStyle(
                         fontSize: 12,
                         fontWeight: pw.FontWeight.bold,

@@ -469,7 +469,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _openReceivePaymentDialog,
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Receive Payment'),
+                        label: const Text('Receive Payment', maxLines: 1, softWrap: false),
                       ),
                     ),
                     const SizedBox(width: 8),

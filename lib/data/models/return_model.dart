@@ -57,6 +57,7 @@ class SaleReturn {
       'sale_id': saleId,
       'invoice_number': invoiceNumber,
       'customer_id': customerId,
+      'customer_name': customerName,
       'total_amount': totalAmount,
       'refund_amount': refundAmount,
       'refund_method': refundMethod,

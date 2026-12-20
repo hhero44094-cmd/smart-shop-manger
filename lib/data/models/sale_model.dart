@@ -76,6 +76,7 @@ class Sale {
       if (id != null) 'id': id,
       'invoice_number': invoiceNumber,
       'customer_id': customerId,
+      'customer_name': customerName,
       'subtotal': subtotal,
       'item_discount_total': itemDiscountTotal,
       'invoice_discount': invoiceDiscount,

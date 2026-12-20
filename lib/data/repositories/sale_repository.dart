@@ -96,15 +96,29 @@ class SaleRepository {
       final status = dueAmount <= 0.01
           ? 'PAID'
           : (effectivePaid > 0 ? 'PARTIAL' : 'CREDIT');
+      // The customers table is the source of truth for the name snapshot:
+      // a sale with a customer_id must never be stored as 'Walk-in'.
+      var resolvedCustomerName = customerName.trim();
+      if (customerId != null) {
+        final cRows = await txn.query(
+          'customers',
+          columns: ['name'],
+          where: 'id = ?',
+          whereArgs: [customerId],
+          limit: 1,
+        );
+        if (cRows.isEmpty) throw StateError('Selected customer not found.');
+        resolvedCustomerName = (cRows.first['name'] as String? ?? '').trim();
+      }
       final invoiceNumber = await _settingsRepository.generateNextInvoiceNumber(
         txn: txn,
       );
       final sale = Sale(
         invoiceNumber: invoiceNumber,
         customerId: customerId,
-        customerName: customerName.trim().isEmpty
+        customerName: resolvedCustomerName.isEmpty
             ? 'Walk-in Customer'
-            : customerName.trim(),
+            : resolvedCustomerName,
         subtotal: subtotal,
         itemDiscountTotal: itemDiscountTotal,
         invoiceDiscount: clampedInvDiscount,
@@ -197,6 +211,21 @@ class SaleRepository {
     });
   }
 
+  /// Sale with the live customer name (by customer_id) when available,
+  /// falling back to the stored snapshot. Fixes display of older sales
+  /// whose snapshot was wrongly saved as 'Walk-in Customer'.
+  Sale _saleWithLiveName(
+    Map<String, Object?> row, {
+    List<SaleItem> items = const [],
+  }) {
+    final sale = Sale.fromMap(row, items: items);
+    final live = (row['live_customer_name'] as String?)?.trim() ?? '';
+    if (sale.customerId != null && live.isNotEmpty) {
+      return sale.copyWith(customerName: live);
+    }
+    return sale;
+  }
+
   Future<List<Sale>> getSales({
     String? searchQuery,
     DateTime? startDate,
@@ -209,17 +238,17 @@ class SaleRepository {
     final db = await _dbHelper.database;
     final conds = <String>[];
     final args = <dynamic>[];
-    if (!includeVoid) conds.add('is_void = 0');
+    if (!includeVoid) conds.add('s.is_void = 0');
     if (customerId != null) {
-      conds.add('customer_id = ?');
+      conds.add('s.customer_id = ?');
       args.add(customerId);
     }
     if (paymentStatus != null && paymentStatus.isNotEmpty) {
-      conds.add('payment_status = ?');
+      conds.add('s.payment_status = ?');
       args.add(paymentStatus);
     }
     if (startDate != null) {
-      conds.add('sale_date >= ?');
+      conds.add('s.sale_date >= ?');
       args.add(
         DateTime(
           startDate.year,
@@ -229,7 +258,7 @@ class SaleRepository {
       );
     }
     if (endDate != null) {
-      conds.add('sale_date <= ?');
+      conds.add('s.sale_date <= ?');
       args.add(
         DateTime(
           endDate.year,
@@ -244,24 +273,28 @@ class SaleRepository {
     }
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {
       final q = '%${searchQuery.trim()}%';
-      conds.add('(invoice_number LIKE ? OR customer_name LIKE ?)');
-      args.addAll([q, q]);
+      conds.add(
+        '(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR c.name LIKE ?)',
+      );
+      args.addAll([q, q, q]);
     }
     final where = conds.isEmpty ? '' : 'WHERE ${conds.join(' AND ')}';
     final rows = await db.rawQuery(
-      'SELECT * FROM sales $where ORDER BY sale_date DESC, id DESC LIMIT ?',
+      'SELECT s.*, c.name AS live_customer_name FROM sales s '
+      'LEFT JOIN customers c ON c.id = s.customer_id '
+      '$where ORDER BY s.sale_date DESC, s.id DESC LIMIT ?',
       [...args, limit],
     );
-    return rows.map((r) => Sale.fromMap(r)).toList();
+    return rows.map(_saleWithLiveName).toList();
   }
 
   Future<Sale?> getSaleDetails(int saleId) async {
     final db = await _dbHelper.database;
-    final rows = await db.query(
-      'sales',
-      where: 'id = ?',
-      whereArgs: [saleId],
-      limit: 1,
+    final rows = await db.rawQuery(
+      'SELECT s.*, c.name AS live_customer_name FROM sales s '
+      'LEFT JOIN customers c ON c.id = s.customer_id '
+      'WHERE s.id = ? LIMIT 1',
+      [saleId],
     );
     if (rows.isEmpty) return null;
     final itemRows = await db.query(
@@ -270,7 +303,7 @@ class SaleRepository {
       whereArgs: [saleId],
       orderBy: 'id ASC',
     );
-    return Sale.fromMap(
+    return _saleWithLiveName(
       rows.first,
       items: itemRows.map(SaleItem.fromMap).toList(),
     );
@@ -370,12 +403,26 @@ class SaleRepository {
       final balanceCredit = (totalReturn - cashRefund).clamp(0.0, totalReturn);
       final returnNumber = await _settingsRepository
           .generateNextSaleReturnNumber(txn: txn);
+      var returnCustomerName = sale.customerName;
+      if (sale.customerId != null) {
+        final cRows = await txn.query(
+          'customers',
+          columns: ['name'],
+          where: 'id = ?',
+          whereArgs: [sale.customerId],
+          limit: 1,
+        );
+        final live = cRows.isEmpty
+            ? ''
+            : (cRows.first['name'] as String? ?? '').trim();
+        if (live.isNotEmpty) returnCustomerName = live;
+      }
       final saleReturn = SaleReturn(
         returnNumber: returnNumber,
         saleId: saleId,
         invoiceNumber: sale.invoiceNumber,
         customerId: sale.customerId,
-        customerName: sale.customerName,
+        customerName: returnCustomerName,
         totalAmount: totalReturn,
         refundAmount: cashRefund,
         refundMethod: refundMethod,

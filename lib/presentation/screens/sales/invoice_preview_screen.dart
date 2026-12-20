@@ -207,7 +207,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     ),
                                   ),
                                   Text(
-                                    _sale!.customerName,
+                                    _customer?.name ?? _sale!.customerName,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primaryNavy,
@@ -474,7 +474,11 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                           child: OutlinedButton.icon(
                             onPressed: _printInvoice,
                             icon: const Icon(Icons.print_outlined),
-                            label: const Text('Print'),
+                            label: const Text(
+                              'Print',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -482,7 +486,11 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                           child: ElevatedButton.icon(
                             onPressed: _sharePdf,
                             icon: const Icon(Icons.share_outlined),
-                            label: const Text('Share PDF'),
+                            label: const Text(
+                              'Share PDF',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
                         ),
                       ],

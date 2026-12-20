@@ -339,7 +339,7 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _openMakePaymentDialog,
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Make Payment'),
+                        label: const Text('Make Payment', maxLines: 1, softWrap: false),
                       ),
                     ),
                     const SizedBox(width: 8),
