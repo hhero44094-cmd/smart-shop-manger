@@ -17,6 +17,7 @@ jobs:
             mkdir -p android/app/src/main/res/mipmap-$d
             base64 -d android/icon-b64/$d.txt > android/app/src/main/res/mipmap-$d/ic_launcher.png
           done
+          mkdir -p assets/icon && base64 -d android/icon-b64/app_icon.txt > assets/icon/app_icon.png
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -41,4 +42,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -lh build/app/outputs/flutter-apk/
-          gh release create "v1.2.0-build${{ github.run_number }}" build/app/outputs/flutter-apk/*.apk --title "Smart Shop Manager APK" --notes "Release APK build"
+          gh release create "v1.3.0-build${{ github.run_number }}" build/app/outputs/flutter-apk/*.apk --title "Smart Shop Manager APK" --notes "Release APK build"
