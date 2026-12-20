@@ -7,6 +7,7 @@ import 'presentation/navigation/main_shell.dart';
 import 'presentation/screens/auth/lock_screen.dart';
 import 'presentation/screens/auth/create_pin_screen.dart';
 import 'presentation/screens/auth/login_screen.dart';
+import 'presentation/screens/ai/ai_assistant_screen.dart';
 import 'presentation/screens/auth/splash_screen.dart';
 import 'presentation/screens/cash/cash_history_screen.dart';
 import 'presentation/screens/categories/categories_screen.dart';
@@ -82,6 +83,7 @@ class SmartShopApp extends StatelessWidget {
         AppRoutes.appSettings: (_) => const AppSettingsScreen(),
         AppRoutes.categories: (_) => const CategoriesScreen(),
         AppRoutes.createPin: (_) => const CreatePinScreen(allowSkip: true),
+        AppRoutes.aiAssistant: (_) => const AiAssistantScreen(),
       },
     );
   }

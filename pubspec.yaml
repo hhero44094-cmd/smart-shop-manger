@@ -1,7 +1,7 @@
 name: smart_shop_manager
 description: Smart Shop Manager - Offline Android Accounting & Inventory App for Retail Stores.
 publish_to: 'none'
-version: 1.6.0+8
+version: 1.7.0+9
 
 environment:
   sdk: ^3.9.0
@@ -51,6 +51,9 @@ dependencies:
   cloud_firestore: ^7.3.0
   google_sign_in: ^7.2.0
   uuid: ^4.7.0
+
+  # AI Assistant (Gemini REST, user's own API key)
+  http: ^1.7.0
 
   # Icons
   cupertino_icons: ^1.0.8

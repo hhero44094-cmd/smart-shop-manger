@@ -13,6 +13,7 @@ import '../../navigation/main_shell.dart';
 import '../auth/create_pin_screen.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_logo.dart';
+import 'ai_settings_section.dart';
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -513,6 +514,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           const SizedBox(height: 14),
 
           const _AccountSyncCard(),
+          const SizedBox(height: 14),
+
+          const AiSettingsSection(),
           const SizedBox(height: 14),
 
           AppCard(

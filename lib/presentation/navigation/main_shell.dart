@@ -42,6 +42,7 @@ class AppRoutes {
   static const String appSettings = '/settings';
   static const String categories = '/categories';
   static const String createPin = '/create-pin';
+  static const String aiAssistant = '/ai-assistant';
 }
 
 class MainShell extends StatefulWidget {
@@ -512,6 +513,13 @@ class _MoreModulesTab extends StatelessWidget {
                 route: AppRoutes.salesHistory,
               ),
               _ModuleItem(
+                icon: Icons.auto_awesome_rounded,
+                title: 'AI Assistant',
+                subtitle: 'Hisaab ke sawal poochen',
+                color: AppColors.emerald,
+                route: AppRoutes.aiAssistant,
+              ),
+              _ModuleItem(
                 icon: Icons.warehouse_outlined,
                 title: 'Stock Alerts',
                 subtitle: 'Adjust & reorder',
@@ -756,6 +764,11 @@ class _AppNavigationDrawer extends StatelessWidget {
               leading: const Icon(Icons.category_outlined),
               title: const Text('Categories'),
               onTap: () => onNavigateRoute(AppRoutes.categories),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_rounded),
+              title: const Text('AI Assistant'),
+              onTap: () => onNavigateRoute(AppRoutes.aiAssistant),
             ),
             ListTile(
               leading: const Icon(Icons.settings_outlined),
