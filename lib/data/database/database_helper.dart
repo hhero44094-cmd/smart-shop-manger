@@ -1,0 +1,627 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+
+class DatabaseHelper {
+  DatabaseHelper._internal();
+  static final DatabaseHelper instance = DatabaseHelper._internal();
+
+  static const String _databaseName = 'smart_shop_manager.db';
+  static const int _databaseVersion = 1;
+
+  static Database? _database;
+
+  Future<Database> get database async {
+    if (_database != null && _database!.isOpen) {
+      return _database!;
+    }
+    _database = await _initDatabase();
+    return _database!;
+  }
+
+  Future<String> getDatabasePath() async {
+    final dbDir = await getDatabasesPath();
+    return join(dbDir, _databaseName);
+  }
+
+  Future<Database> _initDatabase() async {
+    final path = await getDatabasePath();
+    return await openDatabase(
+      path,
+      version: _databaseVersion,
+      onConfigure: _onConfigure,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
+  }
+
+  Future<void> _onConfigure(Database db) async {
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  Future<void> closeDatabase() async {
+    if (_database != null && _database!.isOpen) {
+      await _database!.close();
+      _database = null;
+    }
+  }
+
+  Future<void> reinitializeDatabase() async {
+    await closeDatabase();
+    await database;
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    final batch = db.batch();
+
+    batch.execute('''
+      CREATE TABLE users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        full_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'OWNER',
+        pin_hash TEXT NOT NULL,
+        biometric_enabled INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        last_login_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE shop_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        shop_name TEXT NOT NULL,
+        owner_name TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        gst_number TEXT NOT NULL DEFAULT '',
+        logo_path TEXT,
+        currency_code TEXT NOT NULL DEFAULT 'PKR',
+        currency_symbol TEXT NOT NULL DEFAULT 'Rs',
+        language_code TEXT NOT NULL DEFAULT 'en',
+        date_format TEXT NOT NULL DEFAULT 'dd MMM yyyy',
+        theme_mode TEXT NOT NULL DEFAULT 'light',
+        invoice_prefix TEXT NOT NULL DEFAULT 'INV-',
+        next_invoice_number INTEGER NOT NULL DEFAULT 1001,
+        purchase_prefix TEXT NOT NULL DEFAULT 'PUR-',
+        next_purchase_number INTEGER NOT NULL DEFAULT 1001,
+        receipt_prefix TEXT NOT NULL DEFAULT 'REC-',
+        next_receipt_number INTEGER NOT NULL DEFAULT 101,
+        sale_return_prefix TEXT NOT NULL DEFAULT 'SR-',
+        next_sale_return_number INTEGER NOT NULL DEFAULT 101,
+        purchase_return_prefix TEXT NOT NULL DEFAULT 'PR-',
+        next_purchase_return_number INTEGER NOT NULL DEFAULT 101,
+        invoice_footer TEXT NOT NULL DEFAULT 'Thank you for your purchase!',
+        show_logo_on_invoice INTEGER NOT NULL DEFAULT 1,
+        show_gst_on_invoice INTEGER NOT NULL DEFAULT 1,
+        app_lock_enabled INTEGER NOT NULL DEFAULT 1,
+        notifications_enabled INTEGER NOT NULL DEFAULT 1,
+        auto_backup_enabled INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        name_ur TEXT NOT NULL DEFAULT '',
+        color_hex TEXT NOT NULL DEFAULT '#16A36A',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE products (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category_id INTEGER,
+        name TEXT NOT NULL,
+        name_ur TEXT NOT NULL DEFAULT '',
+        sku TEXT NOT NULL UNIQUE,
+        barcode TEXT,
+        unit TEXT NOT NULL DEFAULT 'pcs',
+        image_path TEXT,
+        purchase_price REAL NOT NULL DEFAULT 0,
+        avg_cost_price REAL NOT NULL DEFAULT 0,
+        sale_price REAL NOT NULL DEFAULT 0,
+        current_stock REAL NOT NULL DEFAULT 0,
+        min_stock_alert REAL NOT NULL DEFAULT 5,
+        damaged_stock REAL NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE customers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        opening_balance REAL NOT NULL DEFAULT 0,
+        current_balance REAL NOT NULL DEFAULT 0,
+        credit_limit REAL NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE suppliers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        company_name TEXT NOT NULL,
+        contact_person TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        opening_balance REAL NOT NULL DEFAULT 0,
+        current_balance REAL NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE sales (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        invoice_number TEXT NOT NULL UNIQUE,
+        customer_id INTEGER,
+        customer_name TEXT NOT NULL DEFAULT 'Walk-in Customer',
+        subtotal REAL NOT NULL DEFAULT 0,
+        item_discount_total REAL NOT NULL DEFAULT 0,
+        invoice_discount REAL NOT NULL DEFAULT 0,
+        total_amount REAL NOT NULL DEFAULT 0,
+        total_cost REAL NOT NULL DEFAULT 0,
+        paid_amount REAL NOT NULL DEFAULT 0,
+        due_amount REAL NOT NULL DEFAULT 0,
+        payment_type TEXT NOT NULL DEFAULT 'CASH',
+        payment_status TEXT NOT NULL DEFAULT 'PAID',
+        notes TEXT NOT NULL DEFAULT '',
+        is_void INTEGER NOT NULL DEFAULT 0,
+        sale_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE SET NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE sale_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sale_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        product_name TEXT NOT NULL,
+        unit TEXT NOT NULL DEFAULT 'pcs',
+        quantity REAL NOT NULL,
+        returned_quantity REAL NOT NULL DEFAULT 0,
+        unit_price REAL NOT NULL,
+        cost_price REAL NOT NULL DEFAULT 0,
+        discount_amount REAL NOT NULL DEFAULT 0,
+        total_price REAL NOT NULL,
+        FOREIGN KEY (sale_id) REFERENCES sales (id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE purchases (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        purchase_number TEXT NOT NULL UNIQUE,
+        supplier_id INTEGER NOT NULL,
+        supplier_name TEXT NOT NULL,
+        subtotal REAL NOT NULL DEFAULT 0,
+        discount_amount REAL NOT NULL DEFAULT 0,
+        total_amount REAL NOT NULL DEFAULT 0,
+        paid_amount REAL NOT NULL DEFAULT 0,
+        due_amount REAL NOT NULL DEFAULT 0,
+        payment_type TEXT NOT NULL DEFAULT 'CASH',
+        payment_status TEXT NOT NULL DEFAULT 'PAID',
+        notes TEXT NOT NULL DEFAULT '',
+        is_void INTEGER NOT NULL DEFAULT 0,
+        purchase_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE purchase_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        purchase_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        product_name TEXT NOT NULL,
+        unit TEXT NOT NULL DEFAULT 'pcs',
+        quantity REAL NOT NULL,
+        returned_quantity REAL NOT NULL DEFAULT 0,
+        purchase_price REAL NOT NULL,
+        total_price REAL NOT NULL,
+        FOREIGN KEY (purchase_id) REFERENCES purchases (id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE customer_payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_number TEXT NOT NULL UNIQUE,
+        customer_id INTEGER NOT NULL,
+        sale_id INTEGER,
+        amount REAL NOT NULL,
+        previous_balance REAL NOT NULL DEFAULT 0,
+        remaining_balance REAL NOT NULL DEFAULT 0,
+        payment_method TEXT NOT NULL DEFAULT 'CASH',
+        notes TEXT NOT NULL DEFAULT '',
+        is_void INTEGER NOT NULL DEFAULT 0,
+        payment_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT,
+        FOREIGN KEY (sale_id) REFERENCES sales (id) ON DELETE SET NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE supplier_payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_number TEXT NOT NULL UNIQUE,
+        supplier_id INTEGER NOT NULL,
+        purchase_id INTEGER,
+        amount REAL NOT NULL,
+        previous_balance REAL NOT NULL DEFAULT 0,
+        remaining_balance REAL NOT NULL DEFAULT 0,
+        payment_method TEXT NOT NULL DEFAULT 'CASH',
+        notes TEXT NOT NULL DEFAULT '',
+        is_void INTEGER NOT NULL DEFAULT 0,
+        payment_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT,
+        FOREIGN KEY (purchase_id) REFERENCES purchases (id) ON DELETE SET NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE expense_categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        name_ur TEXT NOT NULL DEFAULT '',
+        icon_name TEXT NOT NULL DEFAULT 'receipt',
+        color_hex TEXT NOT NULL DEFAULT '#16A36A',
+        is_default INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE expenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        expense_category_id INTEGER NOT NULL,
+        category_name TEXT NOT NULL,
+        title TEXT NOT NULL,
+        paid_to TEXT NOT NULL DEFAULT '',
+        amount REAL NOT NULL,
+        payment_method TEXT NOT NULL DEFAULT 'CASH',
+        notes TEXT NOT NULL DEFAULT '',
+        receipt_image_path TEXT,
+        is_void INTEGER NOT NULL DEFAULT 0,
+        expense_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (expense_category_id) REFERENCES expense_categories (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE cash_transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        transaction_type TEXT NOT NULL,
+        source_type TEXT NOT NULL,
+        reference_id INTEGER,
+        reference_number TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL,
+        party_name TEXT NOT NULL DEFAULT '',
+        amount REAL NOT NULL,
+        running_balance REAL NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        is_void INTEGER NOT NULL DEFAULT 0,
+        transaction_date TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE stock_movements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL,
+        movement_type TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        previous_stock REAL NOT NULL,
+        new_stock REAL NOT NULL,
+        unit_cost REAL NOT NULL DEFAULT 0,
+        reference_type TEXT NOT NULL DEFAULT '',
+        reference_id INTEGER,
+        notes TEXT NOT NULL DEFAULT '',
+        movement_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE sale_returns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        return_number TEXT NOT NULL UNIQUE,
+        sale_id INTEGER NOT NULL,
+        invoice_number TEXT NOT NULL,
+        customer_id INTEGER,
+        customer_name TEXT NOT NULL DEFAULT 'Walk-in Customer',
+        total_amount REAL NOT NULL DEFAULT 0,
+        refund_amount REAL NOT NULL DEFAULT 0,
+        refund_method TEXT NOT NULL DEFAULT 'CASH',
+        reason TEXT NOT NULL DEFAULT '',
+        return_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (sale_id) REFERENCES sales (id) ON DELETE RESTRICT,
+        FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE SET NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE sale_return_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sale_return_id INTEGER NOT NULL,
+        sale_item_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        product_name TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        unit_price REAL NOT NULL,
+        cost_price REAL NOT NULL DEFAULT 0,
+        total_price REAL NOT NULL,
+        FOREIGN KEY (sale_return_id) REFERENCES sale_returns (id) ON DELETE CASCADE,
+        FOREIGN KEY (sale_item_id) REFERENCES sale_items (id) ON DELETE RESTRICT,
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE purchase_returns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        return_number TEXT NOT NULL UNIQUE,
+        purchase_id INTEGER NOT NULL,
+        purchase_number TEXT NOT NULL,
+        supplier_id INTEGER NOT NULL,
+        supplier_name TEXT NOT NULL,
+        total_amount REAL NOT NULL DEFAULT 0,
+        refund_amount REAL NOT NULL DEFAULT 0,
+        refund_method TEXT NOT NULL DEFAULT 'CASH',
+        reason TEXT NOT NULL DEFAULT '',
+        return_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (purchase_id) REFERENCES purchases (id) ON DELETE RESTRICT,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE purchase_return_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        purchase_return_id INTEGER NOT NULL,
+        purchase_item_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        product_name TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        purchase_price REAL NOT NULL,
+        total_price REAL NOT NULL,
+        FOREIGN KEY (purchase_return_id) REFERENCES purchase_returns (id) ON DELETE CASCADE,
+        FOREIGN KEY (purchase_item_id) REFERENCES purchase_items (id) ON DELETE RESTRICT,
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE cash_closings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        closing_date TEXT NOT NULL UNIQUE,
+        opening_cash REAL NOT NULL DEFAULT 0,
+        total_cash_sales REAL NOT NULL DEFAULT 0,
+        cash_from_customers REAL NOT NULL DEFAULT 0,
+        total_expenses REAL NOT NULL DEFAULT 0,
+        cash_to_suppliers REAL NOT NULL DEFAULT 0,
+        other_cash_in REAL NOT NULL DEFAULT 0,
+        other_cash_out REAL NOT NULL DEFAULT 0,
+        expected_closing_cash REAL NOT NULL DEFAULT 0,
+        actual_cash_counted REAL NOT NULL DEFAULT 0,
+        difference REAL NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        is_locked INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('''
+      CREATE TABLE backup_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        file_name TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        file_size_bytes INTEGER NOT NULL DEFAULT 0,
+        backup_type TEXT NOT NULL DEFAULT 'MANUAL',
+        status TEXT NOT NULL DEFAULT 'SUCCESS',
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    batch.execute('CREATE INDEX idx_products_barcode ON products(barcode)');
+    batch.execute(
+      'CREATE INDEX idx_products_category ON products(category_id)',
+    );
+    batch.execute('CREATE INDEX idx_sales_date ON sales(sale_date)');
+    batch.execute('CREATE INDEX idx_sales_customer ON sales(customer_id)');
+    batch.execute(
+      'CREATE INDEX idx_purchases_date ON purchases(purchase_date)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_purchases_supplier ON purchases(supplier_id)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_cash_tx_date ON cash_transactions(transaction_date)',
+    );
+    batch.execute('CREATE INDEX idx_expenses_date ON expenses(expense_date)');
+    batch.execute(
+      'CREATE INDEX idx_stock_mov_product ON stock_movements(product_id)',
+    );
+
+    await batch.commit(noResult: true);
+
+    await _seedInitialData(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 1) {
+      await _onCreate(db, newVersion);
+    }
+  }
+
+  Future<void> _seedInitialData(Database db) async {
+    final String now = DateTime.now().toIso8601String();
+    final String defaultPinHash = sha256
+        .convert(utf8.encode('1234'))
+        .toString();
+
+    final batch = db.batch();
+
+    batch.insert('users', {
+      'full_name': 'Shop Owner',
+      'role': 'OWNER',
+      'pin_hash': defaultPinHash,
+      'biometric_enabled': 0,
+      'is_active': 1,
+      'created_at': now,
+      'updated_at': now,
+    });
+
+    batch.insert('shop_settings', {
+      'id': 1,
+      'shop_name': 'My General Store',
+      'owner_name': 'Shop Owner',
+      'phone': '',
+      'address': '',
+      'gst_number': '',
+      'logo_path': null,
+      'currency_code': 'PKR',
+      'currency_symbol': 'Rs',
+      'language_code': 'en',
+      'date_format': 'dd MMM yyyy',
+      'theme_mode': 'light',
+      'invoice_prefix': 'INV-',
+      'next_invoice_number': 1001,
+      'purchase_prefix': 'PUR-',
+      'next_purchase_number': 1001,
+      'receipt_prefix': 'REC-',
+      'next_receipt_number': 101,
+      'sale_return_prefix': 'SR-',
+      'next_sale_return_number': 101,
+      'purchase_return_prefix': 'PR-',
+      'next_purchase_return_number': 101,
+      'invoice_footer': 'Thank you for your purchase!',
+      'show_logo_on_invoice': 1,
+      'show_gst_on_invoice': 1,
+      'app_lock_enabled': 1,
+      'notifications_enabled': 1,
+      'auto_backup_enabled': 0,
+      'updated_at': now,
+    });
+
+    final List<Map<String, String>> productCategories = [
+      {'name': 'Grocery', 'name_ur': 'کریانہ', 'color': '#16A36A'},
+      {'name': 'Beverages', 'name_ur': 'مشروبات', 'color': '#2563EB'},
+      {'name': 'Household', 'name_ur': 'گھریلو اشیاء', 'color': '#7C3AED'},
+      {'name': 'Snacks', 'name_ur': 'اسنیکس', 'color': '#F59E0B'},
+      {'name': 'General', 'name_ur': 'جنرل', 'color': '#14243A'},
+    ];
+
+    for (final cat in productCategories) {
+      batch.insert('categories', {
+        'name': cat['name'],
+        'name_ur': cat['name_ur'],
+        'color_hex': cat['color'],
+        'is_active': 1,
+        'created_at': now,
+      });
+    }
+
+    final List<Map<String, String>> expenseCategories = [
+      {'name': 'Rent', 'name_ur': 'کرایہ', 'icon': 'home', 'color': '#E05252'},
+      {
+        'name': 'Electricity',
+        'name_ur': 'بجلی کا بل',
+        'icon': 'bolt',
+        'color': '#F59E0B',
+      },
+      {
+        'name': 'Gas',
+        'name_ur': 'گیس کا بل',
+        'icon': 'local_fire_department',
+        'color': '#EA580C',
+      },
+      {
+        'name': 'Internet',
+        'name_ur': 'انٹرنیٹ',
+        'icon': 'wifi',
+        'color': '#2563EB',
+      },
+      {
+        'name': 'Salary',
+        'name_ur': 'تنخواہ',
+        'icon': 'badge',
+        'color': '#7C3AED',
+      },
+      {
+        'name': 'Transport',
+        'name_ur': 'کرایہ / ٹرانسپورٹ',
+        'icon': 'local_shipping',
+        'color': '#0D9488',
+      },
+      {
+        'name': 'Maintenance',
+        'name_ur': 'مرمت',
+        'icon': 'build',
+        'color': '#64748B',
+      },
+      {
+        'name': 'Food',
+        'name_ur': 'کھانا پینا',
+        'icon': 'restaurant',
+        'color': '#DB2777',
+      },
+      {
+        'name': 'Other',
+        'name_ur': 'دیگر اخراجات',
+        'icon': 'receipt_long',
+        'color': '#14243A',
+      },
+    ];
+
+    for (final expCat in expenseCategories) {
+      batch.insert('expense_categories', {
+        'name': expCat['name'],
+        'name_ur': expCat['name_ur'],
+        'icon_name': expCat['icon'],
+        'color_hex': expCat['color'],
+        'is_default': 1,
+        'is_active': 1,
+        'created_at': now,
+      });
+    }
+
+    await batch.commit(noResult: true);
+  }
+}

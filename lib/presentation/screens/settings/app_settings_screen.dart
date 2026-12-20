@@ -1,0 +1,676 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/security_utils.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/settings_provider.dart';
+import '../../navigation/main_shell.dart';
+import '../../widgets/app_card.dart';
+
+class AppSettingsScreen extends StatefulWidget {
+  const AppSettingsScreen({super.key});
+
+  @override
+  State<AppSettingsScreen> createState() => _AppSettingsScreenState();
+}
+
+class _AppSettingsScreenState extends State<AppSettingsScreen> {
+  Future<void> _editShopInfo() async {
+    final settingsProvider = context.read<SettingsProvider>();
+    final s = settingsProvider.settings;
+
+    final shopCtrl = TextEditingController(text: s.shopName);
+    final ownerCtrl = TextEditingController(text: s.ownerName);
+    final phoneCtrl = TextEditingController(text: s.phone);
+    final addrCtrl = TextEditingController(text: s.address);
+    final gstCtrl = TextEditingController(text: s.gstNumber);
+    String? logoPath = s.logoPath;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: const Text('Shop Information'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await ImagePicker().pickImage(
+                      source: ImageSource.gallery,
+                      imageQuality: 80,
+                    );
+                    if (picked != null) {
+                      setDlgState(() => logoPath = picked.path);
+                    }
+                  },
+                  child: CircleAvatar(
+                    radius: 32,
+                    backgroundColor: AppColors.primaryNavy,
+                    backgroundImage:
+                        logoPath != null && File(logoPath!).existsSync()
+                        ? FileImage(File(logoPath!))
+                        : null,
+                    child: logoPath == null || !File(logoPath!).existsSync()
+                        ? const Icon(
+                            Icons.add_a_photo_outlined,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: shopCtrl,
+                  decoration: const InputDecoration(labelText: 'Shop Name *'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: ownerCtrl,
+                  decoration: const InputDecoration(labelText: 'Owner Name'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Phone Number'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: addrCtrl,
+                  decoration: const InputDecoration(labelText: 'Shop Address'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: gstCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'GST / NTN (Optional)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == true && shopCtrl.text.trim().isNotEmpty && mounted) {
+      await settingsProvider.saveSettings(
+        s.copyWith(
+          shopName: shopCtrl.text.trim(),
+          ownerName: ownerCtrl.text.trim(),
+          phone: phoneCtrl.text.trim(),
+          address: addrCtrl.text.trim(),
+          gstNumber: gstCtrl.text.trim(),
+          logoPath: logoPath,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openSecurityDialog() async {
+    final settingsProvider = context.read<SettingsProvider>();
+    final authProvider = context.read<AuthProvider>();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final appLockEnabled = context
+              .watch<SettingsProvider>()
+              .settings
+              .appLockEnabled;
+          final auth = context.watch<AuthProvider>();
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    title: const Text('Enable App Lock'),
+                    subtitle: const Text(
+                      'Require PIN or fingerprint on launch',
+                    ),
+                    value: appLockEnabled,
+                    onChanged: (v) async {
+                      await settingsProvider.toggleAppLock(v);
+                      setSheetState(() {});
+                    },
+                  ),
+                  SwitchListTile(
+                    title: const Text('Fingerprint Unlock'),
+                    subtitle: Text(
+                      auth.biometricAvailable
+                          ? 'Use device biometrics'
+                          : 'Not available on this device',
+                    ),
+                    value: auth.isBiometricEnabled,
+                    onChanged: auth.biometricAvailable
+                        ? (v) async {
+                            await authProvider.setBiometricEnabled(v);
+                            setSheetState(() {});
+                          }
+                        : null,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.pin_outlined),
+                    title: const Text('Change 4-Digit PIN'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _openChangePinDialog();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openChangePinDialog() async {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change PIN'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: currentCtrl,
+              obscureText: true,
+              maxLength: 4,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Current PIN'),
+            ),
+            TextField(
+              controller: newCtrl,
+              obscureText: true,
+              maxLength: 4,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'New 4-Digit PIN'),
+            ),
+            TextField(
+              controller: confirmCtrl,
+              obscureText: true,
+              maxLength: 4,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Confirm New PIN'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true || !mounted) return;
+    if (!SecurityUtils.isValidPinFormat(newCtrl.text) ||
+        newCtrl.text != confirmCtrl.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('New PIN must be 4 digits and match confirmation.'),
+          backgroundColor: AppColors.alertRed,
+        ),
+      );
+      return;
+    }
+
+    final changed = await context.read<AuthProvider>().changePin(
+      currentPin: currentCtrl.text,
+      newPin: newCtrl.text,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          changed ? 'PIN updated successfully!' : 'Current PIN is incorrect.',
+        ),
+        backgroundColor: changed ? AppColors.emerald : AppColors.alertRed,
+      ),
+    );
+  }
+
+  Future<void> _editInvoiceSettings() async {
+    final provider = context.read<SettingsProvider>();
+    final s = provider.settings;
+
+    final invPrefixCtrl = TextEditingController(text: s.invoicePrefix);
+    final purPrefixCtrl = TextEditingController(text: s.purchasePrefix);
+    final recPrefixCtrl = TextEditingController(text: s.receiptPrefix);
+    final footerCtrl = TextEditingController(text: s.invoiceFooter);
+    bool showLogo = s.showLogoOnInvoice;
+    bool showGst = s.showGstOnInvoice;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: const Text('Invoice Settings'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: invPrefixCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Invoice Prefix',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: purPrefixCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Purchase Prefix',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: recPrefixCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Receipt Prefix',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: footerCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Invoice Footer Text',
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show Logo on Invoice'),
+                  value: showLogo,
+                  onChanged: (v) => setDlgState(() => showLogo = v ?? showLogo),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show GST on Invoice'),
+                  value: showGst,
+                  onChanged: (v) => setDlgState(() => showGst = v ?? showGst),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == true && mounted) {
+      await provider.saveSettings(
+        s.copyWith(
+          invoicePrefix: invPrefixCtrl.text.trim().isEmpty
+              ? 'INV-'
+              : invPrefixCtrl.text.trim(),
+          purchasePrefix: purPrefixCtrl.text.trim().isEmpty
+              ? 'PUR-'
+              : purPrefixCtrl.text.trim(),
+          receiptPrefix: recPrefixCtrl.text.trim().isEmpty
+              ? 'REC-'
+              : recPrefixCtrl.text.trim(),
+          invoiceFooter: footerCtrl.text.trim(),
+          showLogoOnInvoice: showLogo,
+          showGstOnInvoice: showGst,
+        ),
+      );
+    }
+  }
+
+  Future<void> _selectLanguage() async {
+    final provider = context.read<SettingsProvider>();
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Select Language'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'en'),
+            child: const Text('English (Primary)'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'ur'),
+            child: const Text('اردو (Urdu)'),
+          ),
+        ],
+      ),
+    );
+    if (chosen != null) {
+      await provider.setLanguage(chosen);
+    }
+  }
+
+  Future<void> _selectDateFormat() async {
+    final provider = context.read<SettingsProvider>();
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Select Date Format'),
+        children: AppConstants.dateFormats
+            .map(
+              (fmt) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, fmt),
+                child: Text(fmt),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (chosen != null) {
+      await provider.saveSettings(
+        provider.settings.copyWith(dateFormat: chosen),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsProvider = context.watch<SettingsProvider>();
+    final settings = settingsProvider.settings;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('App Settings')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: [
+          // Top Shop Navy Card
+          InkWell(
+            onTap: _editShopInfo,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.primaryNavy,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.emerald,
+                    backgroundImage:
+                        settings.logoPath != null &&
+                            File(settings.logoPath!).existsSync()
+                        ? FileImage(File(settings.logoPath!))
+                        : null,
+                    child:
+                        settings.logoPath == null ||
+                            !File(settings.logoPath!).existsSync()
+                        ? const Icon(
+                            Icons.storefront_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          settings.shopName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (settings.address.isNotEmpty)
+                          Text(
+                            settings.address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        if (settings.phone.isNotEmpty)
+                          Text(
+                            settings.phone,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: Colors.white70),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                _SettingsTile(
+                  icon: Icons.storefront_outlined,
+                  title: 'Shop Information',
+                  subtitle: 'Name, logo, address, contact, GST',
+                  onTap: _editShopInfo,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.lock_outline_rounded,
+                  title: 'App Lock & PIN',
+                  subtitle: 'Fingerprint & secure PIN',
+                  onTap: _openSecurityDialog,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.payments_outlined,
+                  title: 'Currency',
+                  subtitle:
+                      '${settings.currencyCode} (${settings.currencySymbol})',
+                  trailingText:
+                      '${settings.currencyCode} (${settings.currencySymbol})',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Currency is configured for PKR (Rs).'),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.language_rounded,
+                  title: 'Language',
+                  subtitle: 'English / اردو',
+                  trailingText: settings.languageCode == 'ur'
+                      ? 'اردو'
+                      : 'English',
+                  onTap: _selectLanguage,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.calendar_today_outlined,
+                  title: 'Date Format',
+                  subtitle: settings.dateFormat,
+                  onTap: _selectDateFormat,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Invoice Settings',
+                  subtitle: 'Prefix, footer text, logo & GST display',
+                  onTap: _editInvoiceSettings,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.backup_outlined,
+                  title: 'Backup & Restore',
+                  subtitle: 'Create & restore local backup',
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.backupRestore),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(
+                    Icons.notifications_none_rounded,
+                    color: AppColors.emerald,
+                  ),
+                  title: const Text('Notifications'),
+                  subtitle: const Text('Low stock & sale alerts'),
+                  value: settings.notificationsEnabled,
+                  onChanged: (v) => settingsProvider.toggleNotifications(v),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(
+                    Icons.dark_mode_outlined,
+                    color: AppColors.primaryNavy,
+                  ),
+                  title: const Text('Dark Mode'),
+                  subtitle: const Text('Easy on eyes at night'),
+                  value: settings.themeMode == 'dark',
+                  onChanged: (v) => settingsProvider.toggleDarkMode(v),
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.info_outline_rounded,
+                  title: 'About App',
+                  subtitle:
+                      'Version ${AppConstants.appVersion} • 100% Offline SQLite',
+                  onTap: () {
+                    showAboutDialog(
+                      context: context,
+                      applicationName: AppConstants.appName,
+                      applicationVersion: AppConstants.appVersion,
+                      children: const [
+                        Text(
+                          'Offline-first accounting, POS, inventory, and Udhaar ledger app for retail stores. All data stays safely on your Android device.',
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          Center(
+            child: Column(
+              children: [
+                const Text(
+                  'SMART SHOP MANAGER',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: AppColors.primaryNavy,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Version ${AppConstants.appVersion} • Made for Retail',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailingText,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final String? trailingText;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppColors.emeraldSoft,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: AppColors.emerald, size: 19),
+      ),
+      title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (trailingText != null)
+            Text(trailingText!, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}
