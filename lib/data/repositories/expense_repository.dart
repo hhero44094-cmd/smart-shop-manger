@@ -52,7 +52,22 @@ class ExpenseRepository {
       limit: 1,
     );
     if (existing.isNotEmpty) {
-      throw StateError('Expense category "$name" already exists.');
+      final row = existing.first;
+      if (((row['is_active'] as int?) ?? 1) == 1) {
+        throw StateError('Expense category "$name" already exists.');
+      }
+      final revived = ExpenseCategory.fromMap(row).copyWith(
+        nameUr: category.nameUr,
+        colorHex: category.colorHex,
+        isActive: true,
+      );
+      await db.update(
+        'expense_categories',
+        revived.toMap(),
+        where: 'id = ?',
+        whereArgs: [revived.id],
+      );
+      return revived;
     }
     final toInsert = category.copyWith(
       name: name,
@@ -62,6 +77,54 @@ class ExpenseRepository {
     );
     final id = await db.insert('expense_categories', toInsert.toMap());
     return toInsert.copyWith(id: id);
+  }
+
+  Future<void> updateExpenseCategory(ExpenseCategory category) async {
+    if (category.id == null) {
+      throw ArgumentError('Expense category ID is required.');
+    }
+    final name = category.name.trim();
+    if (name.isEmpty) {
+      throw ArgumentError('Expense category name is required.');
+    }
+    final db = await _dbHelper.database;
+    final dup = await db.query(
+      'expense_categories',
+      where: 'LOWER(name) = LOWER(?) AND id <> ? AND is_active = 1',
+      whereArgs: [name, category.id],
+      limit: 1,
+    );
+    if (dup.isNotEmpty) {
+      throw StateError('Expense category "$name" already exists.');
+    }
+    await db.update(
+      'expense_categories',
+      category.copyWith(name: name).toMap(),
+      where: 'id = ?',
+      whereArgs: [category.id],
+    );
+  }
+
+  /// How many expenses use this category.
+  Future<int> countExpensesInCategory(int categoryId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM expenses WHERE expense_category_id = ? AND is_void = 0',
+      [categoryId],
+    );
+    return (rows.first['c'] as int?) ?? 0;
+  }
+
+  /// Soft delete: category disappears from dropdowns, old expenses keep
+  /// their recorded category name.
+  Future<void> deleteExpenseCategory(int categoryId) async {
+    final db = await _dbHelper.database;
+    await db.update(
+      'expense_categories',
+      {'is_active': 0},
+      where: 'id = ?',
+      whereArgs: [categoryId],
+    );
   }
 
   Future<List<Expense>> getExpenses({

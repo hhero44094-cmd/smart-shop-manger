@@ -89,6 +89,65 @@ class AuthService {
     return auth.signInWithCredential(credential);
   }
 
+  /// How the current account signs in: 'password', 'google.com', or null.
+  String? get primaryProviderId {
+    final user = currentUser;
+    if (user == null || user.providerData.isEmpty) return null;
+    return user.providerData.first.providerId;
+  }
+
+  bool get hasPasswordProvider =>
+      currentUser?.providerData.any((p) => p.providerId == 'password') ?? false;
+
+  bool get hasGoogleProvider =>
+      currentUser?.providerData.any((p) => p.providerId == 'google.com') ??
+      false;
+
+  /// Re-confirm an email/password account (Forgot PIN). Throws
+  /// FirebaseAuthException on wrong password / no network.
+  Future<void> reauthenticateWithPassword(String password) async {
+    final user = currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'No account is logged in on this phone.',
+      );
+    }
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: password,
+    );
+    await user.reauthenticateWithCredential(credential);
+  }
+
+  /// Re-confirm a Google account (Forgot PIN). Returns false if the
+  /// user cancels or picks a different Google account than the one
+  /// logged in — a different account must never reset this shop's PIN.
+  Future<bool> reauthenticateWithGoogle() async {
+    final beforeUid = currentUser?.uid;
+    if (beforeUid == null) return false;
+    if (!_googleInitialized) {
+      await GoogleSignIn.instance.initialize();
+      _googleInitialized = true;
+    }
+    final GoogleSignInAccount account;
+    try {
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled ||
+          e.code == GoogleSignInExceptionCode.interrupted) {
+        return false;
+      }
+      rethrow;
+    }
+    final idToken = account.authentication.idToken;
+    if (idToken == null) return false;
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+    await currentUser!.reauthenticateWithCredential(credential);
+    return currentUser?.uid == beforeUid;
+  }
+
   /// Signs out of Firebase (and Google). Local shop data stays on the phone.
   Future<void> signOut() async {
     try {

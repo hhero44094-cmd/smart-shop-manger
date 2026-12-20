@@ -37,6 +37,8 @@ class AppRoutes {
   static const String stockReport = '/stock-report';
   static const String backupRestore = '/backup-restore';
   static const String appSettings = '/settings';
+  static const String categories = '/categories';
+  static const String createPin = '/create-pin';
 }
 
 class MainShell extends StatefulWidget {
@@ -750,6 +752,11 @@ class _AppNavigationDrawer extends StatelessWidget {
               leading: const Icon(Icons.backup_outlined),
               title: Text(context.tr('backup_restore')),
               onTap: () => onNavigateRoute(AppRoutes.backupRestore),
+            ),
+            ListTile(
+              leading: const Icon(Icons.category_outlined),
+              title: const Text('Categories'),
+              onTap: () => onNavigateRoute(AppRoutes.categories),
             ),
             ListTile(
               leading: const Icon(Icons.settings_outlined),

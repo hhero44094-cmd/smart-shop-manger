@@ -67,7 +67,23 @@ class ProductRepository {
       limit: 1,
     );
     if (existing.isNotEmpty) {
-      throw StateError('Category "$name" already exists.');
+      final row = existing.first;
+      if (((row['is_active'] as int?) ?? 1) == 1) {
+        throw StateError('Category "$name" already exists.');
+      }
+      // Same name was deleted earlier: bring it back instead of failing.
+      final revived = CategoryModel.fromMap(row).copyWith(
+        nameUr: category.nameUr,
+        colorHex: category.colorHex,
+        isActive: true,
+      );
+      await db.update(
+        'categories',
+        revived.toMap(),
+        where: 'id = ?',
+        whereArgs: [revived.id],
+      );
+      return revived;
     }
     final toInsert = category.copyWith(
       name: name,
@@ -81,13 +97,34 @@ class ProductRepository {
 
   Future<void> updateCategory(CategoryModel category) async {
     if (category.id == null) throw ArgumentError('Category ID is required.');
+    final name = category.name.trim();
+    if (name.isEmpty) throw ArgumentError('Category name is required.');
     final db = await _dbHelper.database;
+    final dup = await db.query(
+      'categories',
+      where: 'LOWER(name) = LOWER(?) AND id <> ? AND is_active = 1',
+      whereArgs: [name, category.id],
+      limit: 1,
+    );
+    if (dup.isNotEmpty) {
+      throw StateError('Category "$name" already exists.');
+    }
     await db.update(
       'categories',
-      category.toMap(),
+      category.copyWith(name: name).toMap(),
       where: 'id = ?',
       whereArgs: [category.id],
     );
+  }
+
+  /// How many (active) products use this category.
+  Future<int> countProductsInCategory(int categoryId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM products WHERE category_id = ? AND is_active = 1',
+      [categoryId],
+    );
+    return (rows.first['c'] as int?) ?? 0;
   }
 
   Future<void> deleteCategory(int categoryId) async {

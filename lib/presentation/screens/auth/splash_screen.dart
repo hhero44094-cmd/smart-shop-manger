@@ -9,6 +9,7 @@ import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
+import 'create_pin_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -68,7 +69,14 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    if (settingsProvider.settings.appLockEnabled) {
+    // Logged in (or Firebase unavailable): create-PIN prompt if needed,
+    // then lock screen or straight into the shop. When Firebase is
+    // unavailable there is no account to confirm, so skip PIN setup and
+    // never lock the shopkeeper out of local data with a default PIN.
+    if (authService.firebaseReady) {
+      await goToAppAfterLogin(context);
+    } else if (settingsProvider.settings.appLockEnabled &&
+        authProvider.pinSet) {
       Navigator.of(context).pushReplacementNamed(AppRoutes.lock);
     } else {
       authProvider.unlockBypass();

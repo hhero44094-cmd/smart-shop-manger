@@ -10,6 +10,7 @@ import '../../../data/services/auth_service.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/sync_provider.dart';
 import '../../navigation/main_shell.dart';
+import '../auth/create_pin_screen.dart';
 import '../../widgets/app_card.dart';
 
 class AppSettingsScreen extends StatefulWidget {
@@ -153,6 +154,19 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                     ),
                     value: appLockEnabled,
                     onChanged: (v) async {
+                      if (v && !authProvider.pinSet) {
+                        // No own PIN yet: create one first, then lock.
+                        Navigator.pop(ctx);
+                        final created = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => const CreatePinScreen(),
+                          ),
+                        );
+                        if (created == true) {
+                          await settingsProvider.toggleAppLock(true);
+                        }
+                        return;
+                      }
                       await settingsProvider.toggleAppLock(v);
                       setSheetState(() {});
                     },
@@ -174,11 +188,27 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.pin_outlined),
-                    title: const Text('Change 4-Digit PIN'),
+                    title: Text(
+                      auth.pinSet ? 'Change 4-Digit PIN' : 'Create PIN',
+                    ),
+                    subtitle: auth.pinSet
+                        ? null
+                        : const Text('No PIN set yet on this phone'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
+                    onTap: () async {
                       Navigator.pop(ctx);
-                      _openChangePinDialog();
+                      if (authProvider.pinSet) {
+                        _openChangePinDialog();
+                      } else {
+                        final created = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => const CreatePinScreen(),
+                          ),
+                        );
+                        if (created == true) {
+                          await settingsProvider.toggleAppLock(true);
+                        }
+                      }
                     },
                   ),
                 ],
@@ -509,6 +539,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   title: 'App Lock & PIN',
                   subtitle: 'Fingerprint & secure PIN',
                   onTap: _openSecurityDialog,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.category_outlined,
+                  title: 'Categories',
+                  subtitle: 'Product & expense categories',
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.categories),
                 ),
                 const Divider(height: 1),
                 _SettingsTile(

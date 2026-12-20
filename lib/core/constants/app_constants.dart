@@ -5,7 +5,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Smart Shop Manager';
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.2.0';
   static const String appTagline = 'Sales, Stock & Ledger';
   static const String defaultCurrencyCode = 'PKR';
   static const String defaultCurrencySymbol = 'Rs';

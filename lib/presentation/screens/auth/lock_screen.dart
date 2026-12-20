@@ -2,10 +2,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
+import '../../widgets/auth_background.dart';
+import 'create_pin_screen.dart';
 
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
@@ -19,6 +21,7 @@ class _LockScreenState extends State<LockScreen>
   String _pin = '';
   String? _errorText;
   bool _verifying = false;
+  bool _resetting = false;
 
   late final AnimationController _shakeController;
 
@@ -51,7 +54,7 @@ class _LockScreenState extends State<LockScreen>
   }
 
   void _onDigitTap(String digit) {
-    if (_verifying || _pin.length >= 4) return;
+    if (_verifying || _resetting || _pin.length >= 4) return;
     setState(() {
       _pin += digit;
       _errorText = null;
@@ -106,54 +109,159 @@ class _LockScreenState extends State<LockScreen>
     }
   }
 
+  /// Forgot PIN: re-confirm the shop account (password or Google), then
+  /// let the shopkeeper set a new PIN. Needs internet; shop data stays
+  /// safe in the cloud either way.
+  Future<void> _forgotPin() async {
+    if (_resetting) return;
+    final service = AuthService.instance;
+    if (!service.firebaseReady || !service.isLoggedIn) {
+      _showMessage(
+        'PIN reset needs your shop account. Connect to the internet and '
+        'log in first — your data stays safe in the cloud.',
+      );
+      return;
+    }
+
+    bool confirmed = false;
+    if (service.hasPasswordProvider) {
+      confirmed = await _confirmWithPassword(service);
+    } else if (service.hasGoogleProvider) {
+      setState(() => _resetting = true);
+      try {
+        confirmed = await service.reauthenticateWithGoogle();
+        if (!confirmed && mounted) {
+          _showMessage(
+            'Google confirmation was cancelled or a different account '
+            'was chosen. Use the same Google account as this shop.',
+          );
+        }
+      } catch (e) {
+        if (mounted) _showMessage(AuthService.friendlyError(e));
+      } finally {
+        if (mounted) setState(() => _resetting = false);
+      }
+    } else {
+      _showMessage(
+        'PIN reset needs internet to confirm your account. '
+        'Your data stays safe in the cloud.',
+      );
+      return;
+    }
+
+    if (!confirmed || !mounted) return;
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const CreatePinScreen(
+          title: 'Set a new PIN',
+          subtitle: 'Account confirmed. Choose a new 4-digit PIN.',
+        ),
+      ),
+    );
+    if (created == true && mounted) {
+      context.read<AuthProvider>().unlockBypass();
+      Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
+    }
+  }
+
+  Future<bool> _confirmWithPassword(AuthService service) async {
+    final passwordCtrl = TextEditingController();
+    final email = service.currentEmail ?? '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Forgot PIN?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter your account password for $email to confirm it is '
+              'you. Internet is needed for this check.',
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: passwordCtrl,
+              obscureText: true,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Account password',
+                prefixIcon: Icon(Icons.lock_outline_rounded),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    setState(() => _resetting = true);
+    try {
+      await service.reauthenticateWithPassword(passwordCtrl.text);
+      return true;
+    } catch (e) {
+      if (mounted) _showMessage(AuthService.friendlyError(e));
+      return false;
+    } finally {
+      if (mounted) setState(() => _resetting = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 5)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>().settings;
     final auth = context.watch<AuthProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: SafeArea(
+      body: AuthBackground(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Column(
             children: [
               const Spacer(flex: 1),
-              // App Icon
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryNavy,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.storefront_rounded,
-                  color: AppColors.emerald,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const StorefrontBadge(size: 72),
+              const SizedBox(height: 20),
               Text(
                 context.tr('welcome_back'),
-                style: Theme.of(context).textTheme.headlineMedium,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
                 context.tr('enter_pin'),
-                style: Theme.of(context).textTheme.bodySmall,
+                style: const TextStyle(color: Colors.white70, fontSize: 13.5),
               ),
               const SizedBox(height: 14),
-              // Shop Name Pill
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkCard : AppColors.cardBackground,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-                  border: Border.all(color: Theme.of(context).dividerColor),
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -161,19 +269,21 @@ class _LockScreenState extends State<LockScreen>
                     const Icon(
                       Icons.store_outlined,
                       size: 16,
-                      color: AppColors.emerald,
+                      color: AuthBackground.emeraldBright,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       settings.shopName,
-                      style: Theme.of(context).textTheme.titleSmall,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-
-              // Shake Animated PIN Dots
+              const SizedBox(height: 28),
               AnimatedBuilder(
                 animation: _shakeController,
                 builder: (context, child) {
@@ -190,22 +300,22 @@ class _LockScreenState extends State<LockScreen>
                     final filled = index < _pin.length;
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 140),
-                      margin: const EdgeInsets.symmetric(horizontal: 9),
-                      width: 14,
-                      height: 14,
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
+                      width: 15,
+                      height: 15,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: _errorText != null
-                            ? AppColors.alertRed
+                            ? const Color(0xFFE05252)
                             : (filled
-                                  ? AppColors.primaryNavy
+                                  ? AuthBackground.emeraldBright
                                   : Colors.transparent),
                         border: Border.all(
                           color: _errorText != null
-                              ? AppColors.alertRed
+                              ? const Color(0xFFE05252)
                               : (filled
-                                    ? AppColors.primaryNavy
-                                    : AppColors.textMuted),
+                                    ? AuthBackground.emeraldBright
+                                    : Colors.white54),
                           width: 1.8,
                         ),
                       ),
@@ -213,218 +323,78 @@ class _LockScreenState extends State<LockScreen>
                   }),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               SizedBox(
-                height: 20,
+                height: 22,
                 child: _errorText != null
                     ? Text(
                         _errorText!,
                         style: const TextStyle(
-                          color: AppColors.alertRed,
+                          color: Color(0xFFFF8A80),
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
                       )
-                    : null,
+                    : (_resetting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: AuthBackground.emeraldBright,
+                              ),
+                            )
+                          : null),
               ),
               const SizedBox(height: 10),
-
-              // Numeric Keypad
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: Column(
-                  children: [
-                    _buildKeyRow(['1', '2', '3']),
-                    const SizedBox(height: 12),
-                    _buildKeyRow(['4', '5', '6']),
-                    const SizedBox(height: 12),
-                    _buildKeyRow(['7', '8', '9']),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _KeypadActionButton(
-                          icon: Icons.fingerprint_rounded,
-                          color: AppColors.emerald,
-                          backgroundColor: AppColors.emeraldSoft,
-                          onTap: auth.biometricAvailable
-                              ? _handleBiometricTap
-                              : null,
-                        ),
-                        _KeypadDigitButton(
-                          digit: '0',
-                          onTap: () => _onDigitTap('0'),
-                        ),
-                        _KeypadActionButton(
-                          icon: Icons.backspace_outlined,
-                          color: AppColors.textPrimary,
-                          backgroundColor: Colors.transparent,
-                          onTap: _onBackspace,
-                        ),
-                      ],
-                    ),
-                  ],
+              PinKeypad(
+                onDigit: _onDigitTap,
+                onBackspace: _onBackspace,
+                leading: InkWell(
+                  onTap: auth.biometricAvailable ? _handleBiometricTap : null,
+                  borderRadius: BorderRadius.circular(36),
+                  child: Icon(
+                    Icons.fingerprint_rounded,
+                    color: auth.biometricAvailable
+                        ? AuthBackground.emeraldBright
+                        : Colors.white24,
+                    size: 30,
+                  ),
                 ),
               ),
-
-              const Spacer(flex: 1),
-
-              // Bottom Action Cards
-              Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: _handleBiometricTap,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                          horizontal: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkCard
-                              : AppColors.cardBackground,
-                          borderRadius: BorderRadius.circular(
-                            AppSpacing.radiusMd,
-                          ),
-                          border: Border.all(
-                            color: Theme.of(context).dividerColor,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            const Icon(
-                              Icons.fingerprint_rounded,
-                              color: AppColors.emerald,
-                              size: 22,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              context.tr('use_fingerprint'),
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.labelMedium,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: _resetting ? null : _forgotPin,
+                child: const Text(
+                  'Forgot PIN?',
+                  style: TextStyle(
+                    color: AuthBackground.emeraldBright,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.darkCard
-                            : AppColors.cardBackground,
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusMd,
-                        ),
-                        border: Border.all(
-                          color: Theme.of(context).dividerColor,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.cloud_off_rounded,
-                            color: AppColors.primaryNavy,
-                            size: 22,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.tr('secure_offline'),
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                        ],
-                      ),
+                ),
+              ),
+              const Spacer(flex: 1),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.cloud_outlined,
+                    color: AuthBackground.emeraldBright,
+                    size: 16,
+                  ),
+                  SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      'Works offline – data syncs when internet is on',
+                      style: TextStyle(color: Colors.white60, fontSize: 12),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Your data stays on this device',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              const SizedBox(height: 10),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKeyRow(List<String> digits) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: digits
-          .map((d) => _KeypadDigitButton(digit: d, onTap: () => _onDigitTap(d)))
-          .toList(),
-    );
-  }
-}
-
-class _KeypadDigitButton extends StatelessWidget {
-  const _KeypadDigitButton({required this.digit, required this.onTap});
-
-  final String digit;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(36),
-      child: SizedBox(
-        width: 66,
-        height: 56,
-        child: Center(
-          child: Text(
-            digit,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _KeypadActionButton extends StatelessWidget {
-  const _KeypadActionButton({
-    required this.icon,
-    required this.color,
-    required this.backgroundColor,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color color;
-  final Color backgroundColor;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(36),
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          color: onTap == null ? AppColors.textMuted : color,
-          size: 24,
         ),
       ),
     );

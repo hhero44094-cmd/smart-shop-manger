@@ -5,9 +5,11 @@ import 'core/localization/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/navigation/main_shell.dart';
 import 'presentation/screens/auth/lock_screen.dart';
+import 'presentation/screens/auth/create_pin_screen.dart';
 import 'presentation/screens/auth/login_screen.dart';
 import 'presentation/screens/auth/splash_screen.dart';
 import 'presentation/screens/cash/cash_history_screen.dart';
+import 'presentation/screens/categories/categories_screen.dart';
 import 'presentation/screens/cash/cash_management_screen.dart';
 import 'presentation/screens/cash/daily_cash_closing_screen.dart';
 import 'presentation/screens/customers/add_edit_customer_screen.dart';
@@ -78,6 +80,8 @@ class SmartShopApp extends StatelessWidget {
         AppRoutes.stockReport: (_) => const StockReportScreen(),
         AppRoutes.backupRestore: (_) => const BackupRestoreScreen(),
         AppRoutes.appSettings: (_) => const AppSettingsScreen(),
+        AppRoutes.categories: (_) => const CategoriesScreen(),
+        AppRoutes.createPin: (_) => const CreatePinScreen(allowSkip: true),
       },
     );
   }

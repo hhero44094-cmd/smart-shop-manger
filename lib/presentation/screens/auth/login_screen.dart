@@ -3,9 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/auth_service.dart';
-import '../../../providers/auth_provider.dart';
-import '../../../providers/settings_provider.dart';
-import '../../navigation/main_shell.dart';
+import '../../widgets/auth_background.dart';
+import 'create_pin_screen.dart';
 
 /// Cloud account login (email/password + Google).
 ///
@@ -39,15 +38,9 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _goToApp() {
+  Future<void> _goToApp() async {
     if (!mounted) return;
-    final settings = context.read<SettingsProvider>().settings;
-    if (settings.appLockEnabled) {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.lock);
-    } else {
-      context.read<AuthProvider>().unlockBypass();
-      Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
-    }
+    await goToAppAfterLogin(context);
   }
 
   Future<void> _submit() async {
@@ -68,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _passwordCtrl.text,
         );
       }
-      _goToApp();
+      await _goToApp();
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.friendlyError(e));
     } finally {
@@ -83,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       final result = await AuthService.instance.signInWithGoogle();
-      if (result != null) _goToApp();
+      if (result != null) await _goToApp();
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.friendlyError(e));
     } finally {
@@ -121,188 +114,232 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  InputDecoration _fieldDecoration({
+    required String hint,
+    required IconData icon,
+    Widget? suffix,
+  }) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.white54, fontSize: 15),
+      filled: true,
+      fillColor: const Color(0xFF12295E).withValues(alpha: 0.65),
+      prefixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(width: 14),
+          Icon(icon, color: Colors.white, size: 23),
+          const SizedBox(width: 12),
+          Container(
+            width: 1,
+            height: 26,
+            color: Colors.white.withValues(alpha: 0.25),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      suffixIcon: suffix,
+      border: border,
+      enabledBorder: border,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(
+          color: AuthBackground.emeraldBright,
+          width: 1.4,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFFF8A80)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFFF8A80), width: 1.4),
+      ),
+      errorStyle: const TextStyle(color: Color(0xFFFF8A80)),
+      contentPadding: const EdgeInsets.symmetric(vertical: 18),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primaryNavy,
-              Color(0xFF0E1B2D),
-              AppColors.primaryNavyDark,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.emerald.withValues(alpha: 0.35),
-                          blurRadius: 28,
-                          spreadRadius: 3,
+      body: AuthBackground(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: StorefrontBadge(size: 94)),
+              const SizedBox(height: 22),
+              const Text(
+                'Smart Shop Manager',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _registerMode
+                    ? 'Create your shop account. Your data stays on this '
+                          'phone and syncs to your account when online.'
+                    : 'Log in to your shop account. The same account works '
+                          'on 2–3 phones with the same data.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFC7D2E8),
+                  fontSize: 14.5,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 28),
+              GlassCard(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _fieldDecoration(
+                          hint: 'Email',
+                          icon: Icons.mail_outline_rounded,
+                        ),
+                        validator: (v) {
+                          final value = (v ?? '').trim();
+                          if (value.isEmpty || !value.contains('@')) {
+                            return 'Enter a valid email address';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _passwordCtrl,
+                        obscureText: _obscurePassword,
+                        autofillHints: const [AutofillHints.password],
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _fieldDecoration(
+                          hint: 'Password',
+                          icon: Icons.lock_outline_rounded,
+                          suffix: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: Colors.white70,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                          ),
+                        ),
+                        validator: (v) {
+                          if (v == null || v.length < 6) {
+                            return 'Password must be at least 6 characters';
+                          }
+                          return null;
+                        },
+                      ),
+                      if (_registerMode) ...[
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _confirmCtrl,
+                          obscureText: _obscurePassword,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: _fieldDecoration(
+                            hint: 'Confirm password',
+                            icon: Icons.lock_outline_rounded,
+                          ),
+                          validator: (v) {
+                            if (v != _passwordCtrl.text) {
+                              return 'Passwords do not match';
+                            }
+                            return null;
+                          },
                         ),
                       ],
-                    ),
-                    child: const Icon(
-                      Icons.storefront_rounded,
-                      size: 42,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Smart Shop Manager',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _registerMode
-                      ? 'Create your shop account. Your data stays on this '
-                            'phone and syncs to your account when online.'
-                      : 'Log in to your shop account. The same account works '
-                            'on 2–3 phones with the same data.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-                const SizedBox(height: 26),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextFormField(
-                          controller: _emailCtrl,
-                          keyboardType: TextInputType.emailAddress,
-                          autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(
-                            labelText: 'Email',
-                            prefixIcon: Icon(Icons.mail_outline_rounded),
+                      if (_error != null) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFFE05252,
+                            ).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(
+                                0xFFFF8A80,
+                              ).withValues(alpha: 0.5),
+                            ),
                           ),
-                          validator: (v) {
-                            final value = (v ?? '').trim();
-                            if (value.isEmpty || !value.contains('@')) {
-                              return 'Enter a valid email address';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _passwordCtrl,
-                          obscureText: _obscurePassword,
-                          autofillHints: const [AutofillHints.password],
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                color: Color(0xFFFF8A80),
+                                size: 18,
                               ),
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                            ),
-                          ),
-                          validator: (v) {
-                            if (v == null || v.length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        if (_registerMode) ...[
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _confirmCtrl,
-                            obscureText: _obscurePassword,
-                            decoration: const InputDecoration(
-                              labelText: 'Confirm password',
-                              prefixIcon: Icon(Icons.lock_outline_rounded),
-                            ),
-                            validator: (v) {
-                              if (v != _passwordCtrl.text) {
-                                return 'Passwords do not match';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.alertRedSoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Icon(
-                                  Icons.error_outline_rounded,
-                                  color: AppColors.alertRed,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _error!,
-                                    style: const TextStyle(
-                                      color: AppColors.alertRed,
-                                      fontSize: 12.5,
-                                    ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _error!,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFCDD2),
+                                    fontSize: 12.5,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          height: 50,
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        height: 56,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF00E676), Color(0xFF00B248)],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AuthBackground.emeraldBright.withValues(
+                                  alpha: 0.4,
+                                ),
+                                blurRadius: 22,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
                           child: ElevatedButton(
                             onPressed: _busy ? null : _submit,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.emerald,
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                             ),
                             child: _busy
                                 ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
+                                    width: 23,
+                                    height: 23,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
                                       color: Colors.white,
@@ -311,112 +348,146 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : Text(
                                     _registerMode ? 'Create account' : 'Log in',
                                     style: const TextStyle(
-                                      fontSize: 16,
+                                      fontSize: 17,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                           ),
                         ),
-                        if (!_registerMode)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: _busy ? null : _forgotPassword,
-                              child: const Text('Forgot password?'),
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Expanded(child: Divider()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: Text(
-                                'OR',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const Expanded(child: Divider()),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 50,
-                          child: OutlinedButton.icon(
-                            onPressed: _busy ? null : _google,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.textPrimary,
-                              side: const BorderSide(color: AppColors.border),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Text(
-                              'G',
+                      ),
+                      if (!_registerMode)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy ? null : _forgotPassword,
+                            child: const Text(
+                              'Forgot password?',
                               style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF4285F4),
-                              ),
-                            ),
-                            label: const Text(
-                              'Continue with Google',
-                              style: TextStyle(
-                                fontSize: 15,
+                                color: AuthBackground.emeraldBright,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: Colors.white.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 14),
+                            child: Text(
+                              'OR',
+                              style: TextStyle(
+                                color: Colors.white60,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: Colors.white.withValues(alpha: 0.3),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 54,
+                        child: OutlinedButton(
+                          onPressed: _busy ? null : _google,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: const Color(
+                              0xFF12295E,
+                            ).withValues(alpha: 0.5),
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.3),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              GoogleGLogo(size: 22),
+                              SizedBox(width: 12),
+                              Text(
+                                'Continue with Google',
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _registerMode = !_registerMode;
-                          _error = null;
-                        }),
-                  child: Text(
-                    _registerMode
-                        ? 'Already have an account? Log in'
-                        : 'New shop? Create an account',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              const SizedBox(height: 24),
+              Center(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(
-                      Icons.cloud_done_outlined,
-                      color: AppColors.emerald,
-                      size: 15,
+                    Text(
+                      _registerMode
+                          ? 'Already have an account? '
+                          : 'New shop? ',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.5,
+                      ),
                     ),
-                    SizedBox(width: 6),
-                    Flexible(
+                    GestureDetector(
+                      onTap: _busy
+                          ? null
+                          : () => setState(() {
+                              _registerMode = !_registerMode;
+                              _error = null;
+                            }),
                       child: Text(
-                        'Works offline — data syncs when internet is on',
-                        style: TextStyle(color: Colors.white60, fontSize: 12),
+                        _registerMode ? 'Log in' : 'Create an account',
+                        style: const TextStyle(
+                          color: AuthBackground.emeraldBright,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.cloud_outlined,
+                    color: AuthBackground.emeraldBright,
+                    size: 17,
+                  ),
+                  SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      'Works offline – data syncs when internet is on',
+                      style: TextStyle(
+                        color: Color(0xFFC7D2E8),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
