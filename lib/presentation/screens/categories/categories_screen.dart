@@ -37,12 +37,12 @@ class _CategoriesScreenState extends State<CategoriesScreen>
 
   static const _palette = [
     '#16A36A',
-    '#2563EB',
-    '#7C3AED',
+    '#14243A',
+    '#128556',
     '#E05252',
-    '#F59E0B',
-    '#0EA5A4',
-    '#DB2777',
+    '#1E334E',
+    '#2A4A73',
+    '#0D1827',
     '#64748B',
   ];
 

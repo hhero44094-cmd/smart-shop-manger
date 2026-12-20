@@ -9,6 +9,8 @@ import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
+import '../../widgets/app_logo.dart';
+import '../../widgets/auth_background.dart';
 import 'create_pin_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -92,179 +94,102 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Same dark navy + emerald backdrop, same AppLogo and same title
+    // styling as the login screen — one design from splash to login.
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primaryNavy,
-              Color(0xFF0E1B2D),
-              AppColors.primaryNavyDark,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnim,
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-                // Brand Logo with Subtle Glow
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: AppColors.emerald,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.emerald.withValues(alpha: 0.35),
-                        blurRadius: 32,
-                        spreadRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: const Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Icon(
-                        Icons.storefront_rounded,
-                        size: 52,
-                        color: Colors.white,
-                      ),
-                      Positioned(
-                        right: 14,
-                        bottom: 14,
-                        child: CircleAvatar(
-                          radius: 10,
-                          backgroundColor: AppColors.primaryNavy,
-                          child: Icon(
-                            Icons.check_rounded,
-                            size: 13,
-                            color: AppColors.emerald,
-                          ),
+      body: AuthBackground(
+        child: FadeTransition(
+          opacity: _fadeAnim,
+          child: Column(
+            children: [
+              const Spacer(flex: 3),
+              const AppLogo(size: 110, glow: true),
+              const SizedBox(height: 26),
+              const Text(
+                'Smart Shop Manager',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.tr('tagline'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFC7D2E8),
+                  fontSize: 14.5,
+                  height: 1.45,
+                ),
+              ),
+              const Spacer(flex: 3),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 56),
+                child: AnimatedBuilder(
+                  animation: _progressAnim,
+                  builder: (context, _) {
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: _progressAnim.value,
+                        minHeight: 5,
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.emerald,
                         ),
                       ),
-                    ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Loading your shop...',
+                style: TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+              const Spacer(flex: 1),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
                   ),
                 ),
-                const SizedBox(height: 28),
-                const Text(
-                  'SMART',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const Text(
-                  'SHOP',
-                  style: TextStyle(
-                    color: AppColors.emerald,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.5,
-                    height: 1.05,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'MANAGER',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 6,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  width: 140,
-                  height: 1,
-                  color: Colors.white.withValues(alpha: 0.14),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  context.tr('tagline'),
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                const Spacer(flex: 3),
-                // Loading Progress Bar
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 56),
-                  child: AnimatedBuilder(
-                    animation: _progressAnim,
-                    builder: (context, _) {
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: LinearProgressIndicator(
-                          value: _progressAnim.value,
-                          minHeight: 5,
-                          backgroundColor: Colors.white.withValues(alpha: 0.12),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.emerald,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Loading your shop...',
-                  style: TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-                const Spacer(flex: 1),
-                // Offline-First Footer Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: AppColors.emerald,
+                      size: 14,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        color: AppColors.emerald,
-                        size: 14,
+                    const SizedBox(width: 6),
+                    Text(
+                      context.tr('offline_badge'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        context.tr('offline_badge'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'v ${AppConstants.appVersion}  •  Made for Retail',
-                  style: TextStyle(color: Colors.white38, fontSize: 11),
-                ),
-                const SizedBox(height: 22),
-              ],
-            ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'v ${AppConstants.appVersion}  •  Made for Retail',
+                style: TextStyle(color: Colors.white38, fontSize: 11),
+              ),
+              const SizedBox(height: 22),
+            ],
           ),
         ),
       ),

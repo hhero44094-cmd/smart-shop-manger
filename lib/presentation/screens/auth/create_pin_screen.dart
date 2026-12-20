@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
 
 /// Where to go once the account is logged in: create-PIN prompt first
@@ -176,7 +177,7 @@ class _CreatePinScreenState extends State<CreatePinScreen>
           child: Column(
             children: [
               const Spacer(flex: 1),
-              const StorefrontBadge(size: 72),
+              const AppLogo(size: 72, glow: true),
               const SizedBox(height: 20),
               Text(
                 _confirming ? 'Confirm your PIN' : widget.title,

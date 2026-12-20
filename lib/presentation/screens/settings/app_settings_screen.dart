@@ -12,6 +12,7 @@ import '../../../providers/sync_provider.dart';
 import '../../navigation/main_shell.dart';
 import '../auth/create_pin_screen.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_logo.dart';
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -461,24 +462,15 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.emerald,
-                    backgroundImage:
-                        settings.logoPath != null &&
-                            File(settings.logoPath!).existsSync()
-                        ? FileImage(File(settings.logoPath!))
-                        : null,
-                    child:
-                        settings.logoPath == null ||
-                            !File(settings.logoPath!).existsSync()
-                        ? const Icon(
-                            Icons.storefront_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          )
-                        : null,
-                  ),
+                  if (settings.logoPath != null &&
+                      File(settings.logoPath!).existsSync())
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: AppColors.emerald,
+                      backgroundImage: FileImage(File(settings.logoPath!)),
+                    )
+                  else
+                    const AppLogo(size: 52),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -637,6 +629,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       context: context,
                       applicationName: AppConstants.appName,
                       applicationVersion: AppConstants.appVersion,
+                      applicationIcon: const AppLogo(size: 56),
                       children: const [
                         Text(
                           'Offline-first accounting, POS, inventory, and Udhaar ledger app for retail stores. All data stays safely on your Android device.',
@@ -653,6 +646,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           Center(
             child: Column(
               children: [
+                const AppLogo(size: 48),
+                const SizedBox(height: 8),
                 const Text(
                   'SMART SHOP MANAGER',
                   style: TextStyle(

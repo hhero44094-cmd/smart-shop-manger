@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/services/auth_service.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
 import 'create_pin_screen.dart';
 
@@ -174,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: StorefrontBadge(size: 94)),
+              const Center(child: AppLogo(size: 94, glow: true)),
               const SizedBox(height: 22),
               const Text(
                 'Smart Shop Manager',
@@ -313,7 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF00E676), Color(0xFF00B248)],
+                              colors: [Color(0xFF2BC47F), Color(0xFF128556)],
                             ),
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [

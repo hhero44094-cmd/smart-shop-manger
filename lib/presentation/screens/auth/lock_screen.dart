@@ -6,6 +6,7 @@ import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
 import 'create_pin_screen.dart';
 
@@ -235,7 +236,7 @@ class _LockScreenState extends State<LockScreen>
           child: Column(
             children: [
               const Spacer(flex: 1),
-              const StorefrontBadge(size: 72),
+              const AppLogo(size: 72, glow: true),
               const SizedBox(height: 20),
               Text(
                 context.tr('welcome_back'),

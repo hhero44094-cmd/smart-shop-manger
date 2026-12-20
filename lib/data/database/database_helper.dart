@@ -638,9 +638,9 @@ class DatabaseHelper {
 
     final List<Map<String, String>> productCategories = [
       {'name': 'Grocery', 'name_ur': 'کریانہ', 'color': '#16A36A'},
-      {'name': 'Beverages', 'name_ur': 'مشروبات', 'color': '#2563EB'},
-      {'name': 'Household', 'name_ur': 'گھریلو اشیاء', 'color': '#7C3AED'},
-      {'name': 'Snacks', 'name_ur': 'اسنیکس', 'color': '#F59E0B'},
+      {'name': 'Beverages', 'name_ur': 'مشروبات', 'color': '#1E334E'},
+      {'name': 'Household', 'name_ur': 'گھریلو اشیاء', 'color': '#2A4A73'},
+      {'name': 'Snacks', 'name_ur': 'اسنیکس', 'color': '#128556'},
       {'name': 'General', 'name_ur': 'جنرل', 'color': '#14243A'},
     ];
 
@@ -660,31 +660,31 @@ class DatabaseHelper {
         'name': 'Electricity',
         'name_ur': 'بجلی کا بل',
         'icon': 'bolt',
-        'color': '#F59E0B',
+        'color': '#128556',
       },
       {
         'name': 'Gas',
         'name_ur': 'گیس کا بل',
         'icon': 'local_fire_department',
-        'color': '#EA580C',
+        'color': '#E05252',
       },
       {
         'name': 'Internet',
         'name_ur': 'انٹرنیٹ',
         'icon': 'wifi',
-        'color': '#2563EB',
+        'color': '#1E334E',
       },
       {
         'name': 'Salary',
         'name_ur': 'تنخواہ',
         'icon': 'badge',
-        'color': '#7C3AED',
+        'color': '#2A4A73',
       },
       {
         'name': 'Transport',
         'name_ur': 'کرایہ / ٹرانسپورٹ',
         'icon': 'local_shipping',
-        'color': '#0D9488',
+        'color': '#16A36A',
       },
       {
         'name': 'Maintenance',
@@ -696,7 +696,7 @@ class DatabaseHelper {
         'name': 'Food',
         'name_ur': 'کھانا پینا',
         'icon': 'restaurant',
-        'color': '#DB2777',
+        'color': '#0D1827',
       },
       {
         'name': 'Other',

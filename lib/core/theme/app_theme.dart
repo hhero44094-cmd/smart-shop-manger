@@ -28,12 +28,14 @@ class AppColors {
   static const Color warningAmber = Color(0xFFF59E0B);
   static const Color warningAmberDark = Color(0xFFD97706);
   static const Color warningAmberSoft = Color(0xFFFEF3C7);
-  static const Color infoBlue = Color(0xFF2563EB);
-  static const Color infoBlueSoft = Color(0xFFEFF6FF);
+  static const Color infoBlue = Color(0xFF1E334E); // navy (was blue)
+  static const Color infoBlueSoft = Color(0xFFE9EEF5);
 
-  static const Color purpleAccent = Color(0xFF7C3AED);
-  static const Color pinkAccent = Color(0xFFDB2777);
-  static const Color tealAccent = Color(0xFF0D9488);
+  static const Color purpleAccent = Color(
+    0xFF2A4A73,
+  ); // navy shade (was purple)
+  static const Color pinkAccent = Color(0xFF128556); // emerald dark (was pink)
+  static const Color tealAccent = Color(0xFF16A36A); // emerald (was teal)
 
   static const Color darkScaffold = Color(0xFF0B1421);
   static const Color darkSurface = Color(0xFF132033);
@@ -84,28 +86,29 @@ class AppTheme {
       brightness: Brightness.light,
       fontFamily: fontFamily,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: AppColors.cardBackground,
       primaryColor: AppColors.primaryNavy,
       dividerColor: AppColors.divider,
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.primaryNavy,
+        backgroundColor: AppColors.primaryNavy,
+        foregroundColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
         ),
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          color: AppColors.primaryNavy,
+          color: Colors.white,
           letterSpacing: -0.2,
         ),
-        iconTheme: IconThemeData(color: AppColors.primaryNavy, size: 22),
+        iconTheme: IconThemeData(color: Colors.white, size: 22),
+        actionsIconTheme: IconThemeData(color: Colors.white, size: 22),
       ),
       textTheme: _buildTextTheme(
         primaryColor: AppColors.textPrimary,
@@ -113,7 +116,7 @@ class AppTheme {
         mutedColor: AppColors.textSecondary,
       ),
       cardTheme: CardThemeData(
-        color: AppColors.cardBackground,
+        color: AppColors.surfaceWhite,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -274,8 +277,8 @@ class AppTheme {
       primaryColor: AppColors.primaryNavy,
       dividerColor: AppColors.darkBorder,
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.darkScaffold,
-        foregroundColor: AppColors.darkTextPrimary,
+        backgroundColor: AppColors.primaryNavy,
+        foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0.5,
         centerTitle: true,

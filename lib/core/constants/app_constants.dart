@@ -5,7 +5,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Smart Shop Manager';
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.3.0';
   static const String appTagline = 'Sales, Stock & Ledger';
   static const String defaultCurrencyCode = 'PKR';
   static const String defaultCurrencySymbol = 'Rs';
@@ -35,11 +35,11 @@ class AppConstants {
   static const List<Color> avatarColors = [
     AppColors.primaryNavy,
     AppColors.emerald,
-    AppColors.warningAmberDark,
-    AppColors.purpleAccent,
-    AppColors.pinkAccent,
-    AppColors.infoBlue,
-    AppColors.tealAccent,
+    AppColors.primaryNavyLight,
+    AppColors.emeraldDark,
+    AppColors.primaryNavyDark,
+    AppColors.purpleAccent, // navy shade
+    AppColors.tealAccent, // emerald
     AppColors.alertRed,
   ];
 

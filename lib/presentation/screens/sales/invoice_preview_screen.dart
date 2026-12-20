@@ -11,6 +11,7 @@ import '../../../data/repositories/customer_repository.dart';
 import '../../../data/repositories/sale_repository.dart';
 import '../../../providers/settings_provider.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/status_badge.dart';
 
 class InvoicePreviewScreen extends StatefulWidget {
@@ -121,18 +122,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                   ),
                                 )
                               else
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryNavy,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(
-                                    Icons.storefront_rounded,
-                                    color: AppColors.emerald,
-                                  ),
-                                ),
+                                const AppLogo(size: 44),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(

@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 /// Dark navy + emerald professional backdrop shared by the login, create
-/// PIN and lock screens (matches FJ's approved login mockup): deep navy
-/// gradient, soft emerald/purple glow shapes in the corners and a subtle
+/// PIN and lock screens: deep navy gradient (same navy family as the
+/// app theme), soft emerald/navy glow shapes in the corners and a subtle
 /// dot pattern.
 class AuthBackground extends StatelessWidget {
   const AuthBackground({super.key, required this.child});
@@ -13,9 +13,9 @@ class AuthBackground extends StatelessWidget {
 
   static const Color deepNavy = Color(0xFF04122B);
   static const Color navy = Color(0xFF071C3F);
-  static const Color emerald = Color(0xFF00C853);
-  static const Color emeraldBright = Color(0xFF00E676);
-  static const Color purple = Color(0xFF6D28D9);
+  static const Color emerald = Color(0xFF16A36A); // AppColors.emerald
+  static const Color emeraldBright = Color(0xFF2BC47F);
+  static const Color purple = Color(0xFF2A4A73); // navy shade (was purple)
 
   @override
   Widget build(BuildContext context) {
@@ -57,28 +57,28 @@ class _GlowPainter extends CustomPainter {
     glow(
       Offset(-size.width * 0.15, -size.height * 0.05),
       size.width * 0.75,
-      const Color(0xFF00BFA5),
+      const Color(0xFF16A36A),
     );
     glow(
       Offset(size.width * 1.1, size.height * 0.32),
       size.width * 0.8,
-      const Color(0xFF5E35B1),
+      const Color(0xFF2A4A73),
     );
     glow(
       Offset(size.width * 1.05, size.height * 1.02),
       size.width * 0.85,
-      const Color(0xFF00BFA5),
+      const Color(0xFF16A36A),
     );
     glow(
       Offset(-size.width * 0.2, size.height * 0.95),
       size.width * 0.6,
-      const Color(0xFF4527A0),
+      const Color(0xFF1E334E),
     );
 
     // Emerald wave ribbons, top-left and bottom-right.
     final wave = Paint()
       ..shader = const LinearGradient(
-        colors: [Color(0xFF00E5A0), Color(0xFF0091EA)],
+        colors: [Color(0xFF2BC47F), Color(0xFF16A36A)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..style = PaintingStyle.fill;
     final topWave = Path()
@@ -93,7 +93,7 @@ class _GlowPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       topWave,
-      wave..color = const Color(0xFF00E5A0).withValues(alpha: 0.75),
+      wave..color = const Color(0xFF2BC47F).withValues(alpha: 0.75),
     );
     final bottomWave = Path()
       ..moveTo(size.width, size.height)
@@ -107,11 +107,11 @@ class _GlowPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       bottomWave,
-      wave..color = const Color(0xFF00E5A0).withValues(alpha: 0.65),
+      wave..color = const Color(0xFF2BC47F).withValues(alpha: 0.65),
     );
 
     // Dot patterns (top-right, bottom-left).
-    final dot = Paint()..color = const Color(0xFF7C9BFF).withValues(alpha: 0.5);
+    final dot = Paint()..color = const Color(0xFF8FB8A8).withValues(alpha: 0.5);
     void dots(double startX, double startY, int cols, int rows) {
       for (var r = 0; r < rows; r++) {
         for (var c = 0; c < cols; c++) {
@@ -128,42 +128,7 @@ class _GlowPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Glowing emerald rounded-square storefront badge from the mockup.
-class StorefrontBadge extends StatelessWidget {
-  const StorefrontBadge({super.key, this.size = 92});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF00E676), Color(0xFF00B248)],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.28),
-        boxShadow: [
-          BoxShadow(
-            color: AuthBackground.emeraldBright.withValues(alpha: 0.55),
-            blurRadius: 36,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.storefront_rounded,
-        size: size * 0.58,
-        color: Colors.white,
-      ),
-    );
-  }
-}
-
-/// Glassmorphism card with a cyan-to-purple gradient border.
+/// Glassmorphism card with an emerald-to-navy gradient border.
 class GlassCard extends StatelessWidget {
   const GlassCard({super.key, required this.child, this.padding});
 
@@ -179,15 +144,15 @@ class GlassCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF00E5FF),
-            Color(0xFF3D5AFE),
-            Color(0xFFAA00FF),
-            Color(0xFF00E5FF),
+            Color(0xFF2BC47F),
+            Color(0xFF16A36A),
+            Color(0xFF2A4A73),
+            Color(0xFF2BC47F),
           ],
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF3D5AFE).withValues(alpha: 0.35),
+            color: const Color(0xFF16A36A).withValues(alpha: 0.35),
             blurRadius: 34,
             offset: const Offset(0, 10),
           ),
@@ -205,8 +170,8 @@ class GlassCard extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  const Color(0xFF1B3A7A).withValues(alpha: 0.72),
-                  const Color(0xFF12082E).withValues(alpha: 0.78),
+                  const Color(0xFF14243A).withValues(alpha: 0.72),
+                  const Color(0xFF0D1827).withValues(alpha: 0.78),
                 ],
               ),
             ),

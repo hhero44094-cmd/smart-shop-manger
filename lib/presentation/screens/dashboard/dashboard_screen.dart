@@ -8,6 +8,7 @@ import '../../../providers/dashboard_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/chart_widgets.dart';
 import '../../widgets/section_header.dart';
 
@@ -141,23 +142,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                     ],
                   ),
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(
-                        Icons.storefront_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      onPressed: () =>
-                          Navigator.pushNamed(context, AppRoutes.appSettings),
-                    ),
+                  GestureDetector(
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.appSettings),
+                    child: const AppLogo(size: 38),
                   ),
                 ],
               ),

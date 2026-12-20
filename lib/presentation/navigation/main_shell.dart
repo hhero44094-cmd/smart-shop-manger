@@ -8,6 +8,7 @@ import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/dashboard/sales_overview_screen.dart';
 import '../screens/inventory/product_inventory_screen.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_logo.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -376,19 +377,7 @@ class _MoreModulesTab extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: AppColors.emerald,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.storefront_rounded,
-                    color: Colors.white,
-                    size: 26,
-                  ),
-                ),
+                const AppLogo(size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -658,18 +647,7 @@ class _AppNavigationDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.storefront_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
+                  const AppLogo(size: 44),
                   const SizedBox(height: 10),
                   Text(
                     settings.shopName,
