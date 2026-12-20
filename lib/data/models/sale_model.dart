@@ -188,6 +188,7 @@ class SaleItem {
       if (id != null) 'id': id,
       if (saleId != null) 'sale_id': saleId,
       'product_id': productId,
+      'product_name': productName,
       'unit': unit,
       'quantity': quantity,
       'returned_quantity': returnedQuantity,

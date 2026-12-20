@@ -121,6 +121,7 @@ class Expense {
     return {
       if (id != null) 'id': id,
       'expense_category_id': expenseCategoryId,
+      'category_name': categoryName,
       'title': title,
       'paid_to': paidTo,
       'amount': amount,
