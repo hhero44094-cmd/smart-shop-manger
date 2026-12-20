@@ -42,4 +42,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -lh build/app/outputs/flutter-apk/
-          gh release create "v1.4.0-build${{ github.run_number }}" build/app/outputs/flutter-apk/*.apk --title "Smart Shop Manager APK" --notes "Release APK build"
+          gh release create "v1.5.0-build${{ github.run_number }}" build/app/outputs/flutter-apk/*.apk --title "Smart Shop Manager APK" --notes "Release APK build"
