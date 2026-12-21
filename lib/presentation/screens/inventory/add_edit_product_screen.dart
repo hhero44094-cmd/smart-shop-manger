@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import '../scanner/barcode_scanner_screen.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
@@ -136,8 +136,9 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   }
 
   Future<void> _scanBarcode() async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const _ProductBarcodeScanPage()),
+    final code = await BarcodeScannerScreen.scan(
+      context,
+      title: 'Scan Barcode',
     );
     if (code != null && mounted) {
       setState(() => _barcodeCtrl.text = code);
@@ -588,35 +589,6 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProductBarcodeScanPage extends StatefulWidget {
-  const _ProductBarcodeScanPage();
-
-  @override
-  State<_ProductBarcodeScanPage> createState() =>
-      _ProductBarcodeScanPageState();
-}
-
-class _ProductBarcodeScanPageState extends State<_ProductBarcodeScanPage> {
-  bool _handled = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Scan Barcode')),
-      body: MobileScanner(
-        onDetect: (capture) {
-          if (_handled) return;
-          final code = capture.barcodes.firstOrNull?.rawValue;
-          if (code != null && code.trim().isNotEmpty) {
-            _handled = true;
-            Navigator.of(context).pop(code.trim());
-          }
-        },
       ),
     );
   }

@@ -172,15 +172,27 @@ class ProductRepository {
     return rows.isEmpty ? null : ProductModel.fromMap(rows.first);
   }
 
+  /// Finds a product by scanned/typed code. Matches barcode OR SKU
+  /// (case-insensitive), and tolerates EAN-13/UPC-A leading-zero
+  /// differences (scanner may return 012345678905 while the product
+  /// was saved as 12345678905, or the other way round).
   Future<ProductModel?> getProductByBarcode(String barcode) async {
     final clean = barcode.trim();
     if (clean.isEmpty) return null;
+    final variants = <String>{clean};
+    final noLeadingZeros = clean.replaceFirst(RegExp(r'^0+'), '');
+    if (noLeadingZeros.isNotEmpty) variants.add(noLeadingZeros);
+    if (RegExp(r'^\d+$').hasMatch(clean)) variants.add('0$clean');
     final db = await _dbHelper.database;
-    final rows = await db.rawQuery(
-      '$_select WHERE p.barcode = ? AND p.is_active = 1 LIMIT 1',
-      [clean],
-    );
-    return rows.isEmpty ? null : ProductModel.fromMap(rows.first);
+    for (final code in variants) {
+      final rows = await db.rawQuery(
+        '$_select WHERE (p.barcode = ? OR p.sku = ? COLLATE NOCASE) '
+        'AND p.is_active = 1 LIMIT 1',
+        [code, code],
+      );
+      if (rows.isNotEmpty) return ProductModel.fromMap(rows.first);
+    }
+    return null;
   }
 
   Future<String> generateUniqueSku() async {

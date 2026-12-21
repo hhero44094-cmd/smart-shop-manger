@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import '../scanner/barcode_scanner_screen.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
@@ -34,35 +34,6 @@ class NewPurchaseScreen extends StatefulWidget {
 
   @override
   State<NewPurchaseScreen> createState() => _NewPurchaseScreenState();
-}
-
-class _NewPurchaseCartScanner extends StatefulWidget {
-  const _NewPurchaseCartScanner();
-
-  @override
-  State<_NewPurchaseCartScanner> createState() =>
-      _NewPurchaseCartScannerState();
-}
-
-class _NewPurchaseCartScannerState extends State<_NewPurchaseCartScanner> {
-  bool _handled = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Scan Product Barcode')),
-      body: MobileScanner(
-        onDetect: (capture) {
-          if (_handled) return;
-          final code = capture.barcodes.firstOrNull?.rawValue;
-          if (code != null && code.trim().isNotEmpty) {
-            _handled = true;
-            Navigator.of(context).pop(code.trim());
-          }
-        },
-      ),
-    );
-  }
 }
 
 class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
@@ -132,8 +103,9 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
   }
 
   Future<void> _scanBarcode() async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const _NewPurchaseCartScanner()),
+    final code = await BarcodeScannerScreen.scan(
+      context,
+      title: 'Scan Product Barcode',
     );
     if (code == null || code.isEmpty || !mounted) return;
     final product = await context.read<ProductProvider>().getProductByBarcode(

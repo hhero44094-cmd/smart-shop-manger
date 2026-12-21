@@ -119,8 +119,22 @@ void main() {
         names,
         containsAll([
           'list_customers',
+          'customer_detail',
           'list_suppliers',
+          'supplier_detail',
           'list_products',
+          'product_detail',
+          'list_sales',
+          'sale_detail',
+          'list_purchases',
+          'purchase_detail',
+          'list_expenses',
+          'cash_summary',
+          'list_cash_transactions',
+          'list_payments',
+          'list_categories',
+          'shop_info',
+          'list_returns',
           'shop_overview',
           'customer_balances',
         ]),
@@ -267,7 +281,8 @@ void main() {
         entries: const [
           AiReportEntry(
             question: 'Sary customer ka list do?',
-            answer: 'Yeh rahe customers \u2014 adil: Rs 700\u2026\n- samir: Rs 0',
+            answer:
+                'Yeh rahe customers \u2014 adil: Rs 700\u2026\n- samir: Rs 0',
           ),
         ],
       );

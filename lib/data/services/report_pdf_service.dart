@@ -42,7 +42,7 @@ class ReportPdfService {
       case ShopReportType.udhaar:
         final udhaarOnly = type == ShopReportType.udhaar;
         final rows = await db.rawQuery(
-          'SELECT name, current_balance FROM customers '
+          'SELECT name, phone, current_balance FROM customers '
           'WHERE is_active = 1 ${udhaarOnly ? 'AND current_balance > 0 ' : ''}'
           'ORDER BY ${udhaarOnly ? 'current_balance DESC' : 'name COLLATE NOCASE ASC'}',
         );
@@ -54,6 +54,7 @@ class ReportPdfService {
           data.add([
             '${i + 1}',
             '${rows[i]['name'] ?? ''}',
+            '${rows[i]['phone'] ?? ''}',
             money(balance),
             balance > 0
                 ? 'Udhaar baqi'
@@ -68,18 +69,19 @@ class ReportPdfService {
           subtitle: udhaarOnly
               ? '${rows.length} customer jin ka udhaar baqi hai'
               : 'Saaray customer (${rows.length})',
-          headers: const ['#', 'Customer', 'Balance', 'Status'],
+          headers: const ['#', 'Customer', 'Phone', 'Balance', 'Status'],
           rows: data,
-          totalsRow: ['', 'Total', money(total), ''],
+          totalsRow: ['', 'Total', '', money(total), ''],
           cellAlignments: const {
             0: pw.Alignment.center,
-            2: pw.Alignment.centerRight,
+            3: pw.Alignment.centerRight,
           },
           columnWidths: const {
-            0: pw.FixedColumnWidth(34),
-            1: pw.FlexColumnWidth(3),
-            2: pw.FlexColumnWidth(1.6),
+            0: pw.FixedColumnWidth(30),
+            1: pw.FlexColumnWidth(2.4),
+            2: pw.FlexColumnWidth(1.8),
             3: pw.FlexColumnWidth(1.4),
+            4: pw.FlexColumnWidth(1.2),
           },
         );
         return (
@@ -140,7 +142,7 @@ class ReportPdfService {
 
       case ShopReportType.suppliers:
         final rows = await db.rawQuery(
-          'SELECT company_name, current_balance FROM suppliers '
+          'SELECT company_name, phone, current_balance FROM suppliers '
           'WHERE is_active = 1 ORDER BY company_name COLLATE NOCASE ASC',
         );
         var total = 0.0;
@@ -151,6 +153,7 @@ class ReportPdfService {
           data.add([
             '${i + 1}',
             '${rows[i]['company_name'] ?? ''}',
+            '${rows[i]['phone'] ?? ''}',
             money(balance),
             balance > 0
                 ? 'Dena hai'
@@ -163,18 +166,19 @@ class ReportPdfService {
           shopName: shopName,
           title: 'Supplier Report',
           subtitle: 'Saaray supplier (${rows.length})',
-          headers: const ['#', 'Supplier', 'Payable', 'Status'],
+          headers: const ['#', 'Supplier', 'Phone', 'Payable', 'Status'],
           rows: data,
-          totalsRow: ['', 'Total dena hai', money(total), ''],
+          totalsRow: ['', 'Total dena hai', '', money(total), ''],
           cellAlignments: const {
             0: pw.Alignment.center,
-            2: pw.Alignment.centerRight,
+            3: pw.Alignment.centerRight,
           },
           columnWidths: const {
-            0: pw.FixedColumnWidth(34),
-            1: pw.FlexColumnWidth(3),
-            2: pw.FlexColumnWidth(1.6),
+            0: pw.FixedColumnWidth(30),
+            1: pw.FlexColumnWidth(2.4),
+            2: pw.FlexColumnWidth(1.8),
             3: pw.FlexColumnWidth(1.4),
+            4: pw.FlexColumnWidth(1.2),
           },
         );
         return (bytes: bytes, fileName: 'suppliers-report-$stamp.pdf');
