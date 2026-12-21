@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../database/database_helper.dart';
 import 'auth_service.dart';
+import 'shop_wipe.dart';
 import 'sync_tables.dart';
 
 /// Observable sync state for the UI (settings screen / status chips).
@@ -52,6 +53,15 @@ class SyncService {
   SyncService._();
   static final SyncService instance = SyncService._();
 
+  /// Pseudo-table for the Reset Shop Data marker document
+  /// (`users/{uid}/rows/shop_reset__marker`). Not a local table: when a
+  /// phone pulls a marker newer than the last reset it has seen, it
+  /// wipes its local shop data instead of re-uploading it. This is
+  /// what stops a second phone (including one with never-synced rows)
+  /// from resurrecting a reset shop.
+  static const String resetMarkerTable = 'shop_reset';
+  static const String resetMarkerDocId = 'shop_reset__marker';
+
   final ValueNotifier<SyncStatus> status = ValueNotifier(const SyncStatus());
 
   /// Bumped whenever a pull applies remote changes, so the UI can
@@ -68,6 +78,27 @@ class SyncService {
   void invalidateForAccountSwitch() {
     _generation++;
     status.value = const SyncStatus();
+  }
+
+  /// While true, [syncNow] is a no-op. Used by Reset Shop Data so no
+  /// pull can restore data mid-wipe and no push can re-upload it.
+  bool _paused = false;
+  bool get isPaused => _paused;
+
+  /// Pauses sync and waits for any in-flight cycle to abort/finish.
+  /// Bumping the generation makes a running cycle stop at its next
+  /// checkpoint instead of applying rows to a half-wiped database.
+  Future<void> pauseSync() async {
+    _paused = true;
+    _generation++;
+    while (_running) {
+      await _runningFuture;
+    }
+    status.value = status.value.copyWith(syncing: false);
+  }
+
+  void resumeSync() {
+    _paused = false;
   }
 
   bool _stillCurrent(int generation, String uid) =>
@@ -128,6 +159,7 @@ class SyncService {
   /// queue — used on first login, where only the download matters
   /// for showing data; the push runs right after entering the app.
   Future<void> syncNow({bool pullOnly = false}) async {
+    if (_paused) return;
     var waited = false;
     while (_running) {
       waited = true;
@@ -149,6 +181,7 @@ class SyncService {
   bool _lastRunPullOnly = false;
 
   Future<void> _syncNowInternal({bool pullOnly = false}) async {
+    if (_paused) return;
     final user = AuthService.instance.currentUser;
     if (user == null || !AuthService.instance.firebaseReady) {
       await refreshPendingCount();
@@ -213,6 +246,94 @@ class SyncService {
         status.value = status.value.copyWith(syncing: false);
       }
     }
+  }
+
+  /// Cloud half of Reset Shop Data. Caller must have paused sync
+  /// ([pauseSync]) and verified connectivity first.
+  ///
+  /// Every existing row document is tombstoned (`deleted: true`) at
+  /// one fresh monotonic timestamp — hard-deleting them would leave
+  /// other phones with local copies they could push back. The
+  /// shop_settings document is replaced with factory defaults so the
+  /// old shop name/logo/counters die everywhere, and a reset marker
+  /// document tells other phones to wipe locally on their next pull
+  /// (covering rows they never synced). Returns the timestamp used
+  /// and how many documents were tombstoned.
+  Future<({int timestampMs, int tombstoned})> tombstoneAllCloudRows({
+    required Map<String, Object?> defaultSettingsCloud,
+  }) async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) throw StateError('Not logged in.');
+    final db = await DatabaseHelper.instance.database;
+    final deviceId = await _deviceId(db);
+    final rowsRef = _rowsRef(user.uid);
+    final ts = await _nextPushTimestamp(db);
+
+    // Collect every document id first, then write in batches, so a
+    // failure part-way is at least not caused by paging over a
+    // collection that is changing under us.
+    final docIds = <String>[];
+    Query<Map<String, dynamic>> query = rowsRef
+        .orderBy(FieldPath.documentId)
+        .limit(500);
+    while (true) {
+      final snapshot = await query.get().timeout(const Duration(seconds: 25));
+      if (snapshot.docs.isEmpty) break;
+      docIds.addAll(snapshot.docs.map((d) => d.id));
+      if (snapshot.docs.length < 500) break;
+      query = rowsRef
+          .orderBy(FieldPath.documentId)
+          .startAfterDocument(snapshot.docs.last)
+          .limit(500);
+    }
+
+    var tombstoned = 0;
+    for (var start = 0; start < docIds.length; start += 400) {
+      final chunk = docIds.skip(start).take(400);
+      final batch = FirebaseFirestore.instance.batch();
+      var writes = 0;
+      for (final docId in chunk) {
+        if (docId == 'shop_settings__shop_settings' ||
+            docId == resetMarkerDocId) {
+          continue; // Replaced below, not tombstoned.
+        }
+        final table = docId.contains('__')
+            ? docId.substring(0, docId.indexOf('__'))
+            : docId;
+        batch.set(rowsRef.doc(docId), {
+          'table': table,
+          'data': <String, Object?>{},
+          'updated_at': ts,
+          'deleted': true,
+          'device_id': deviceId,
+        });
+        writes++;
+      }
+      if (writes > 0) {
+        await batch.commit().timeout(const Duration(seconds: 30));
+        tombstoned += writes;
+      }
+    }
+
+    // Fresh defaults + reset marker, same timestamp, last.
+    final batch = FirebaseFirestore.instance.batch();
+    batch.set(rowsRef.doc('shop_settings__shop_settings'), {
+      'table': 'shop_settings',
+      'data': defaultSettingsCloud,
+      'updated_at': ts,
+      'deleted': false,
+      'device_id': deviceId,
+    });
+    batch.set(rowsRef.doc(resetMarkerDocId), {
+      'table': resetMarkerTable,
+      'data': {'reset_at': ts},
+      'updated_at': ts,
+      'deleted': false,
+      'device_id': deviceId,
+    });
+    await batch.commit().timeout(const Duration(seconds: 30));
+
+    return (timestampMs: ts, tombstoned: tombstoned);
   }
 
   Future<void> refreshPendingCount() async {
@@ -288,7 +409,11 @@ class SyncService {
 
       final docs = snapshot.docs
           .map((d) => _RemoteRow.fromDoc(d.id, d.data()))
-          .where((r) => SyncTables.syncable.contains(r.table))
+          .where(
+            (r) =>
+                SyncTables.syncable.contains(r.table) ||
+                r.table == resetMarkerTable,
+          )
           .toList();
 
       final stuck = await _applyRemote(db, docs);
@@ -325,8 +450,46 @@ class SyncService {
         'value': '1',
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       try {
+        // Reset marker first: if another phone reset the shop after
+        // the last reset this phone saw, wipe local shop data (and
+        // the sync queue/map, so nothing here can be pushed back)
+        // before applying the fresh default settings that follow.
+        final markers = docs.where((d) => d.table == resetMarkerTable);
+        if (markers.isNotEmpty) {
+          final markerTs = markers.fold<int>(
+            0,
+            (m, d) => d.updatedAt > m ? d.updatedAt : m,
+          );
+          final seenRows = await txn.query(
+            'sync_meta',
+            columns: ['value'],
+            where: 'key = ?',
+            whereArgs: ['last_reset_ms'],
+            limit: 1,
+          );
+          final seen =
+              int.tryParse(
+                seenRows.isEmpty ? '' : (seenRows.first['value'] as String? ?? ''),
+              ) ??
+              0;
+          if (markerTs > seen) {
+            await ShopWipe.wipeShopData(txn);
+            await txn.insert('sync_meta', {
+              'key': 'last_reset_ms',
+              'value': markerTs.toString(),
+            }, conflictAlgorithm: ConflictAlgorithm.replace);
+            // Re-silence triggers: wipeShopData restored the flag.
+            await txn.insert('sync_meta', {
+              'key': 'applying_remote',
+              'value': '1',
+            }, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+        }
+
         // Upserts parents-first, repeated passes until everything lands.
-        final upserts = docs.where((d) => !d.deleted).toList()
+        final upserts = docs
+            .where((d) => !d.deleted && d.table != resetMarkerTable)
+            .toList()
           ..sort(
             (a, b) => SyncTables.applyOrder
                 .indexOf(a.table)
@@ -440,10 +603,15 @@ class SyncService {
       data['id'] = 1;
       final rows = await txn.query(
         'shop_settings',
-        columns: ['id'],
+        columns: ['id', 'app_lock_enabled'],
         where: 'id = 1',
         limit: 1,
       );
+      // App lock is this phone's own choice; a settings row pulled
+      // from another phone (or a reset) must not switch it off.
+      if (rows.isNotEmpty) {
+        data['app_lock_enabled'] = rows.first['app_lock_enabled'];
+      }
       if (rows.isEmpty) {
         await txn.insert('shop_settings', data);
       } else {

@@ -14,6 +14,7 @@ import '../auth/create_pin_screen.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_logo.dart';
 import 'ai_settings_section.dart';
+import 'reset_shop_screen.dart';
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -643,6 +644,45 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   },
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          // Danger zone: reset all shop data (account/PIN/key stay).
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.alertRedSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.delete_forever_rounded,
+                  color: AppColors.alertRed,
+                  size: 19,
+                ),
+              ),
+              title: const Text(
+                'Reset Shop Data',
+                style: TextStyle(
+                  color: AppColors.alertRed,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: const Text(
+                'Sara data khatam karen — account, PIN aur API key '
+                'mehfooz rahen ge',
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.alertRed,
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ResetShopScreen()),
+              ),
             ),
           ),
           const SizedBox(height: 22),

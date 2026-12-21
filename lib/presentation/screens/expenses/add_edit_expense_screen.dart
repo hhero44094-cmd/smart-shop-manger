@@ -145,7 +145,19 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedCategory == null) return;
+    if (_selectedCategory == null) {
+      // Happens after a shop reset (categories wiped): guide, don't
+      // silently swallow the save tap.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pehle "Add Category" se ek category banayen, phir kharcha '
+            'save hoga.',
+          ),
+        ),
+      );
+      return;
+    }
 
     setState(() => _saving = true);
     try {
