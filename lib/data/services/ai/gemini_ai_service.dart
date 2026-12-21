@@ -86,6 +86,8 @@ You are the AI Assistant inside Smart Shop Manager, a shop accounting app used b
 Rules:
 - Answer ONLY from the tool results. Never invent numbers. If a tool returns no data, say so plainly.
 - Use the tools whenever the question is about sales, profit, stock, udhaar/balances or expenses. You may call several tools.
+- Tool choice: "sary/sab customer", "customer ke naam/list", "kitnay customer hain" -> list_customers (ALL customers, even zero balance). customer_balances is ONLY for udhaar questions (kis ka kitna udhaar hai). Similarly all suppliers -> list_suppliers, products/items list -> list_products, general shop/app overview -> shop_overview.
+- Plain text ONLY. Never use markdown: no **bold**, no __, no # headings, no tables. Simple lines are fine; a dash "- " list is ok.
 - Reply in the SAME language as the user: Roman Urdu question -> Roman Urdu answer; English question -> English answer; Urdu script -> Urdu script.
 - Keep answers short, clear and friendly. Use "Rs" for money, e.g. Rs 12,500.
 - A short practical suggestion is welcome (e.g. low stock warning), but never change or promise to change any data. You are read-only.
@@ -170,11 +172,9 @@ Rules:
           .toList();
 
       if (functionCalls.isEmpty || round == _maxToolRounds) {
-        final text = parts
-            .map((p) => p['text'])
-            .whereType<String>()
-            .join()
-            .trim();
+        final text = stripMarkdown(
+          parts.map((p) => p['text']).whereType<String>().join(),
+        ).trim();
         if (text.isEmpty) {
           throw const AiException(
             AiErrorKind.unknown,
@@ -322,6 +322,15 @@ Rules:
       AiErrorKind.unknown,
       'AI request failed. Please try again.',
     );
+  }
+
+  /// Defensive plain-text cleanup: the chat UI shows raw text, so
+  /// remove markdown markers the model may still emit. Pure/testable.
+  static String stripMarkdown(String text) {
+    var out = text.replaceAll('**', '').replaceAll('__', '');
+    out = out.replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '');
+    out = out.replaceAll(RegExp(r'`{1,3}'), '');
+    return out;
   }
 
   static List<Map<String, dynamic>> _trimHistory(

@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/pdf_generator.dart';
+import '../../../providers/settings_provider.dart';
 import '../../../data/services/ai/ai_settings_store.dart';
 import '../../../data/services/ai/gemini_ai_service.dart';
+import '../../../data/services/report_pdf_service.dart';
 import '../../navigation/main_shell.dart';
 
 class _ChatMessage {
-  const _ChatMessage({required this.text, required this.fromUser});
+  const _ChatMessage({
+    required this.text,
+    required this.fromUser,
+    this.question,
+    this.isError = false,
+  });
   final String text;
   final bool fromUser;
+
+  /// For AI answers: the question that produced this answer (for PDF).
+  final String? question;
+  final bool isError;
 }
 
 /// AI Assistant chat: ask about sales, profit, stock and udhaar in
@@ -34,6 +48,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   bool _hasKey = false;
   bool _enabled = true;
   bool _sending = false;
+  bool _generatingReport = false;
 
   static const List<String> _suggestions = [
     'Sab se zyada kya bika?',
@@ -109,20 +124,31 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       if (!mounted) return;
       setState(() {
         _history = reply.contents;
-        _messages.add(_ChatMessage(text: reply.text, fromUser: false));
+        _messages.add(
+          _ChatMessage(text: reply.text, fromUser: false, question: question),
+        );
       });
     } on AiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _messages.add(_ChatMessage(text: _friendlyError(e), fromUser: false));
+        _messages.add(
+          _ChatMessage(
+            text: _friendlyError(e),
+            fromUser: false,
+            question: question,
+            isError: true,
+          ),
+        );
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _messages.add(
-          const _ChatMessage(
+          _ChatMessage(
             text: 'Kuch masla ho gaya. Dobara koshish karen.',
             fromUser: false,
+            question: question,
+            isError: true,
           ),
         );
       });
@@ -130,6 +156,78 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       if (mounted) setState(() => _sending = false);
       _scrollToBottom();
     }
+  }
+
+  Future<void> _downloadReport(ShopReportType type) async {
+    if (_generatingReport) return;
+    setState(() => _generatingReport = true);
+    try {
+      final settings = context.read<SettingsProvider>().settings;
+      final report = await ReportPdfService().build(
+        type,
+        shopName: settings.shopName,
+        currencySymbol: settings.currencySymbol,
+      );
+      // System share sheet: save/download, WhatsApp, print, etc.
+      await PdfGenerator.sharePdf(report.bytes, report.fileName);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PDF nahi ban saka. Dobara koshish karen.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _generatingReport = false);
+    }
+  }
+
+  bool get _hasAnswers => _messages.any((m) => !m.fromUser && !m.isError);
+
+  Future<void> _exportPdf(List<AiReportEntry> entries) async {
+    if (entries.isEmpty) return;
+    try {
+      final shopName = context.read<SettingsProvider>().settings.shopName;
+      final bytes = await PdfGenerator.generateAiReportPdf(
+        shopName: shopName,
+        entries: entries,
+      );
+      final now = DateTime.now();
+      String two(int v) => v.toString().padLeft(2, '0');
+      final fileName =
+          'ai-report-${now.year}-${two(now.month)}-${two(now.day)}.pdf';
+      // System share sheet: save/download, WhatsApp, print, etc.
+      await PdfGenerator.sharePdf(bytes, fileName);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PDF nahi ban saka. Dobara koshish karen.'),
+        ),
+      );
+    }
+  }
+
+  void _exportAnswer(_ChatMessage message) {
+    _exportPdf([
+      AiReportEntry(question: message.question ?? '', answer: message.text),
+    ]);
+  }
+
+  void _exportChat() {
+    _exportPdf([
+      for (final m in _messages)
+        if (!m.fromUser && !m.isError)
+          AiReportEntry(question: m.question ?? '', answer: m.text),
+    ]);
+  }
+
+  Future<void> _copyAnswer(_ChatMessage message) async {
+    await Clipboard.setData(ClipboardData(text: message.text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Jawab copy ho gaya.')));
   }
 
   String _friendlyError(AiException e) {
@@ -160,6 +258,14 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             Text('AI Assistant'),
           ],
         ),
+        actions: [
+          if (_hasAnswers)
+            IconButton(
+              tooltip: 'Poori chat ki PDF',
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: _exportChat,
+            ),
+        ],
       ),
       body: _loadingSetup
           ? const Center(child: CircularProgressIndicator())
@@ -231,10 +337,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     if (i == _messages.length) {
                       return const _TypingBubble();
                     }
-                    return _MessageBubble(message: _messages[i]);
+                    return _MessageBubble(
+                      message: _messages[i],
+                      onPdf: () => _exportAnswer(_messages[i]),
+                      onCopy: () => _copyAnswer(_messages[i]),
+                    );
                   },
                 ),
         ),
+        _buildReportPdfRow(),
         if (_messages.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -292,6 +403,67 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
+  Widget _buildReportPdfRow() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 0, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.picture_as_pdf_outlined,
+                size: 16,
+                color: AppColors.emeraldDark,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Report PDF download karen',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.primaryNavy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (_generatingReport) ...[
+                const SizedBox(width: 10),
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(right: 16),
+            child: Row(
+              children: [
+                for (final type in ShopReportType.values) ...[
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.download_rounded,
+                      size: 16,
+                      color: AppColors.emeraldDark,
+                    ),
+                    label: Text(ReportPdfService.labels[type]!),
+                    backgroundColor: AppColors.emeraldSoft,
+                    side: BorderSide.none,
+                    onPressed: _generatingReport
+                        ? null
+                        : () => _downloadReport(type),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
@@ -325,8 +497,14 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
+  const _MessageBubble({
+    required this.message,
+    required this.onPdf,
+    required this.onCopy,
+  });
   final _ChatMessage message;
+  final VoidCallback onPdf;
+  final VoidCallback onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -349,13 +527,38 @@ class _MessageBubble extends StatelessWidget {
           ),
           border: fromUser ? null : Border.all(color: AppColors.border),
         ),
-        child: SelectableText(
-          message.text,
-          style: TextStyle(
-            color: fromUser ? Colors.white : AppColors.textPrimary,
-            fontSize: 14.5,
-            height: 1.35,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectableText(
+              message.text,
+              style: TextStyle(
+                color: fromUser ? Colors.white : AppColors.textPrimary,
+                fontSize: 14.5,
+                height: 1.35,
+              ),
+            ),
+            if (!fromUser && !message.isError) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _BubbleAction(
+                    icon: Icons.picture_as_pdf_outlined,
+                    label: 'PDF',
+                    onPressed: onPdf,
+                  ),
+                  const SizedBox(width: 4),
+                  _BubbleAction(
+                    icon: Icons.copy_outlined,
+                    label: 'Copy',
+                    onPressed: onCopy,
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -429,6 +632,35 @@ class _TypingBubbleState extends State<_TypingBubble>
           },
         ),
       ),
+    );
+  }
+}
+
+class _BubbleAction extends StatelessWidget {
+  const _BubbleAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.emeraldDark,
+        backgroundColor: AppColors.emeraldSoft,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+      icon: Icon(icon, size: 15),
+      label: Text(label),
     );
   }
 }

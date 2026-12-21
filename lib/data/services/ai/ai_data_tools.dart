@@ -68,7 +68,7 @@ class AiDataTools {
       {
         'name': 'customer_balances',
         'description':
-            'Customers with the highest outstanding udhaar (credit) balance. Names and balances only.',
+            'ONLY customers who owe udhaar (balance above zero), highest first. Use for udhaar/debt questions, NOT for listing all customers — use list_customers for that.',
         'parameters': {
           'type': 'OBJECT',
           'properties': {'limit': limitParam(20)},
@@ -111,6 +111,45 @@ class AiDataTools {
           },
         },
       },
+      {
+        'name': 'list_customers',
+        'description':
+            'ALL active customers with their balance (including zero and negative/advance balances) and total count. Use when user asks for all customers, customer names/list (sary customer, sab customer ke naam), or how many customers there are.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {'limit': limitParam(100)},
+        },
+      },
+      {
+        'name': 'list_suppliers',
+        'description':
+            'ALL active suppliers with payable balance and total count. Use when user asks for all suppliers / supplier names.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {'limit': limitParam(100)},
+        },
+      },
+      {
+        'name': 'list_products',
+        'description':
+            'Active products with stock quantity and sale price. Optional search term filters by name. Use when user asks which products/items are in the shop or about a specific product.',
+        'parameters': {
+          'type': 'OBJECT',
+          'properties': {
+            'search': {
+              'type': 'STRING',
+              'description': 'Optional product name search term.',
+            },
+            'limit': limitParam(100),
+          },
+        },
+      },
+      {
+        'name': 'shop_overview',
+        'description':
+            'Overall shop snapshot: counts of products/customers/suppliers, stock value at cost, total udhaar receivable and total supplier payable. Use for general questions like app mein kya kya hai / shop ki overall halat.',
+        'parameters': {'type': 'OBJECT', 'properties': <String, dynamic>{}},
+      },
     ];
   }
 
@@ -139,6 +178,14 @@ class AiDataTools {
           return await _stockValue();
         case 'recent_sales_summary':
           return await _recentSalesSummary(args);
+        case 'list_customers':
+          return await _listCustomers(args);
+        case 'list_suppliers':
+          return await _listSuppliers(args);
+        case 'list_products':
+          return await _listProducts(args);
+        case 'shop_overview':
+          return await _shopOverview();
         default:
           return {'error': 'Unknown tool: $name'};
       }
@@ -464,5 +511,139 @@ class AiDataTools {
       });
     }
     return {'currency': 'PKR', 'days': result};
+  }
+
+  Future<Map<String, dynamic>> _listCustomers(Map<String, dynamic> args) async {
+    final limit = _limit(args, 100, 100);
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT name, current_balance FROM customers '
+      'WHERE is_active = 1 ORDER BY name COLLATE NOCASE ASC LIMIT ?',
+      [limit],
+    );
+    final count = await _scalar(
+      'SELECT COUNT(*) FROM customers WHERE is_active = 1',
+      [],
+    );
+    final total = count.toInt();
+    return {
+      'currency': 'PKR',
+      'total_customers': total,
+      'shown': rows.length,
+      if (total > rows.length)
+        'note': 'Only first ${rows.length} of $total customers shown.',
+      'customers': [
+        for (final r in rows)
+          {
+            'name': r['name'],
+            'balance_rs': _round2(_num(r['current_balance'])),
+          },
+      ],
+    };
+  }
+
+  Future<Map<String, dynamic>> _listSuppliers(Map<String, dynamic> args) async {
+    final limit = _limit(args, 100, 100);
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT company_name, current_balance FROM suppliers '
+      'WHERE is_active = 1 ORDER BY company_name COLLATE NOCASE ASC LIMIT ?',
+      [limit],
+    );
+    final count = await _scalar(
+      'SELECT COUNT(*) FROM suppliers WHERE is_active = 1',
+      [],
+    );
+    final total = count.toInt();
+    return {
+      'currency': 'PKR',
+      'total_suppliers': total,
+      'shown': rows.length,
+      if (total > rows.length)
+        'note': 'Only first ${rows.length} of $total suppliers shown.',
+      'suppliers': [
+        for (final r in rows)
+          {
+            'name': r['company_name'],
+            'payable_balance_rs': _round2(_num(r['current_balance'])),
+          },
+      ],
+    };
+  }
+
+  Future<Map<String, dynamic>> _listProducts(Map<String, dynamic> args) async {
+    final limit = _limit(args, 100, 100);
+    final search = (args['search'] as String? ?? '').trim();
+    final db = await _dbHelper.database;
+    final where = search.isEmpty
+        ? 'is_active = 1'
+        : 'is_active = 1 AND name LIKE ?';
+    final whereArgs = search.isEmpty ? <Object?>[] : <Object?>['%$search%'];
+    final rows = await db.rawQuery(
+      'SELECT name, unit, current_stock, sale_price FROM products '
+      'WHERE $where ORDER BY name COLLATE NOCASE ASC LIMIT ?',
+      [...whereArgs, limit],
+    );
+    final count = await _scalar(
+      'SELECT COUNT(*) FROM products WHERE $where',
+      whereArgs,
+    );
+    final total = count.toInt();
+    return {
+      'currency': 'PKR',
+      if (search.isNotEmpty) 'search': search,
+      'total_products': total,
+      'shown': rows.length,
+      if (total > rows.length)
+        'note': 'Only first ${rows.length} of $total products shown.',
+      'products': [
+        for (final r in rows)
+          {
+            'name': r['name'],
+            'unit': r['unit'],
+            'stock_quantity': _round2(_num(r['current_stock'])),
+            'sale_price_rs': _round2(_num(r['sale_price'])),
+          },
+      ],
+    };
+  }
+
+  Future<Map<String, dynamic>> _shopOverview() async {
+    final products = await _scalar(
+      'SELECT COUNT(*) FROM products WHERE is_active = 1',
+      [],
+    );
+    final customers = await _scalar(
+      'SELECT COUNT(*) FROM customers WHERE is_active = 1',
+      [],
+    );
+    final suppliers = await _scalar(
+      'SELECT COUNT(*) FROM suppliers WHERE is_active = 1',
+      [],
+    );
+    final stockValue = await _scalar(
+      'SELECT COALESCE(SUM(current_stock * avg_cost_price),0) '
+      'FROM products WHERE is_active = 1',
+      [],
+    );
+    final udhaar = await _scalar(
+      'SELECT COALESCE(SUM(current_balance),0) FROM customers '
+      'WHERE is_active = 1 AND current_balance > 0',
+      [],
+    );
+    final payable = await _scalar(
+      'SELECT COALESCE(SUM(current_balance),0) FROM suppliers '
+      'WHERE is_active = 1 AND current_balance > 0',
+      [],
+    );
+    return {
+      'currency': 'PKR',
+      'total_products': products.toInt(),
+      'total_customers': customers.toInt(),
+      'total_suppliers': suppliers.toInt(),
+      'stock_value_at_cost_rs': _round2(stockValue),
+      'total_udhaar_receivable_rs': _round2(udhaar),
+      'total_supplier_payable_rs': _round2(payable),
+    };
   }
 }

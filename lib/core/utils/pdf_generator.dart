@@ -13,6 +13,13 @@ import '../../data/models/shop_settings_model.dart';
 import '../../data/repositories/report_repository.dart';
 import 'formatters.dart';
 
+/// One question/answer pair in an AI Assistant PDF report.
+class AiReportEntry {
+  const AiReportEntry({required this.question, required this.answer});
+  final String question;
+  final String answer;
+}
+
 class PdfGenerator {
   PdfGenerator._();
 
@@ -818,6 +825,324 @@ class PdfGenerator {
             ),
           ],
         ),
+      ),
+    );
+
+    return doc.save();
+  }
+
+  /// Clean A4 PDF of AI Assistant question/answer pairs (one answer or
+  /// the whole chat). Long answers flow across pages.
+  static Future<Uint8List> generateAiReportPdf({
+    required String shopName,
+    required List<AiReportEntry> entries,
+    DateTime? generatedAt,
+  }) async {
+    final doc = pw.Document();
+    final now = generatedAt ?? DateTime.now();
+    final name = shopName.trim().isEmpty ? 'Smart Shop Manager' : shopName;
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        footer: (context) => pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              'AI Assistant report',
+              style: pw.TextStyle(fontSize: 8.5, color: _muted),
+            ),
+            pw.Text(
+              'Page ${context.pageNumber} of ${context.pagesCount}',
+              style: pw.TextStyle(fontSize: 8.5, color: _muted),
+            ),
+          ],
+        ),
+        build: (context) => [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    _pdfSafe(name),
+                    style: pw.TextStyle(
+                      fontSize: 18,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _navy,
+                    ),
+                  ),
+                  pw.Text(
+                    'AI Assistant Report',
+                    style: pw.TextStyle(
+                      fontSize: 11,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _emerald,
+                    ),
+                  ),
+                ],
+              ),
+              pw.Text(
+                AppFormatters.formatDateTime(now),
+                style: pw.TextStyle(fontSize: 9.5, color: _muted),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 10),
+          pw.Divider(color: _border),
+          pw.SizedBox(height: 6),
+          for (var i = 0; i < entries.length; i++) ...[
+            if (i > 0) ...[
+              pw.SizedBox(height: 10),
+              pw.Divider(color: _border),
+              pw.SizedBox(height: 10),
+            ],
+            pw.Container(
+              width: double.infinity,
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromHex('#E8F7F0'),
+                borderRadius: pw.BorderRadius.circular(8),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'Sawal',
+                    style: pw.TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _emerald,
+                    ),
+                  ),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    _pdfSafe(entries[i].question),
+                    style: pw.TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _navy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Text(
+              'Jawab',
+              style: pw.TextStyle(
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
+                color: _muted,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            ..._pdfParagraphs(entries[i].answer),
+          ],
+        ],
+      ),
+    );
+
+    return doc.save();
+  }
+
+  /// Answer text as wrapped paragraphs (one widget per line so long
+  /// answers break cleanly across pages).
+  static List<pw.Widget> _pdfParagraphs(String text) {
+    final widgets = <pw.Widget>[];
+    for (final rawLine in text.split('\n')) {
+      final line = _pdfSafe(rawLine).trimRight();
+      if (line.trim().isEmpty) {
+        widgets.add(pw.SizedBox(height: 6));
+      } else {
+        widgets.add(
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 3),
+            child: pw.Text(
+              line,
+              style: pw.TextStyle(fontSize: 11, color: _navy, lineSpacing: 3),
+            ),
+          ),
+        );
+      }
+    }
+    return widgets;
+  }
+
+  /// Built-in PDF fonts cover Latin-1 only; Roman Urdu/English is fine,
+  /// but map common punctuation and drop anything else (e.g. Urdu script)
+  /// instead of letting it render as broken glyphs.
+  static String _pdfSafe(String text) {
+    final mapped = text
+        .replaceAll('…', '...')
+        .replaceAll('—', '-')
+        .replaceAll('–', '-')
+        .replaceAll('‘', "'")
+        .replaceAll('’', "'")
+        .replaceAll('“', '"')
+        .replaceAll('”', '"')
+        .replaceAll('•', '-')
+        .replaceAll('\u00A0', ' ');
+    return String.fromCharCodes(
+      mapped.runes.where((r) => r == 10 || (r >= 32 && r <= 255)),
+    );
+  }
+
+  /// Professional table report PDF (customers, udhaar, stock, suppliers,
+  /// sales): shop header, date, navy table header repeated per page,
+  /// optional bold totals row, page numbers in the footer.
+  static Future<Uint8List> generateTableReportPdf({
+    required String shopName,
+    required String title,
+    String? subtitle,
+    required List<String> headers,
+    required List<List<String>> rows,
+    List<String>? totalsRow,
+    Map<int, pw.Alignment>? cellAlignments,
+    Map<int, pw.TableColumnWidth>? columnWidths,
+    DateTime? generatedAt,
+  }) async {
+    final doc = pw.Document();
+    final now = generatedAt ?? DateTime.now();
+    final name = shopName.trim().isEmpty ? 'Smart Shop Manager' : shopName;
+    final data = <List<String>>[
+      for (final row in rows) [for (final cell in row) _pdfSafe(cell)],
+      if (totalsRow != null) [for (final cell in totalsRow) _pdfSafe(cell)],
+    ];
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        footer: (context) => pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              _pdfSafe(title),
+              style: pw.TextStyle(fontSize: 8.5, color: _muted),
+            ),
+            pw.Text(
+              'Page ${context.pageNumber} of ${context.pagesCount}',
+              style: pw.TextStyle(fontSize: 8.5, color: _muted),
+            ),
+          ],
+        ),
+        build: (context) => [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    _pdfSafe(name),
+                    style: pw.TextStyle(
+                      fontSize: 18,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _navy,
+                    ),
+                  ),
+                  pw.Text(
+                    _pdfSafe(title),
+                    style: pw.TextStyle(
+                      fontSize: 12,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _emerald,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle.isNotEmpty)
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.only(top: 2),
+                      child: pw.Text(
+                        _pdfSafe(subtitle),
+                        style: pw.TextStyle(fontSize: 9.5, color: _muted),
+                      ),
+                    ),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  pw.Text(
+                    'Date',
+                    style: pw.TextStyle(fontSize: 8.5, color: _muted),
+                  ),
+                  pw.Text(
+                    AppFormatters.formatDate(now),
+                    style: pw.TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _navy,
+                    ),
+                  ),
+                  pw.Text(
+                    AppFormatters.formatTime(now),
+                    style: pw.TextStyle(fontSize: 9.5, color: _muted),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          if (rows.isEmpty)
+            pw.Container(
+              width: double.infinity,
+              padding: const pw.EdgeInsets.all(16),
+              decoration: pw.BoxDecoration(
+                color: _cardBg,
+                borderRadius: pw.BorderRadius.circular(8),
+              ),
+              child: pw.Text(
+                'Koi record nahi hai.',
+                style: pw.TextStyle(fontSize: 11, color: _muted),
+              ),
+            )
+          else
+            pw.TableHelper.fromTextArray(
+              headerDecoration: pw.BoxDecoration(color: _navy),
+              headerStyle: pw.TextStyle(
+                color: PdfColors.white,
+                fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold,
+              ),
+              headerAlignment: pw.Alignment.centerLeft,
+              cellStyle: pw.TextStyle(fontSize: 9.5, color: _navy),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 7,
+                vertical: 5,
+              ),
+              cellAlignments: cellAlignments ?? const {},
+              columnWidths: columnWidths,
+              oddRowDecoration: pw.BoxDecoration(color: _cardBg),
+              border: pw.TableBorder.symmetric(
+                inside: pw.BorderSide(color: _border, width: 0.5),
+                outside: pw.BorderSide(color: _border, width: 0.5),
+              ),
+              headers: [for (final h in headers) _pdfSafe(h)],
+              data: data,
+              // Bold the totals row (last row) when present.
+              textStyleBuilder: (index, cell, rowNum) {
+                if (totalsRow != null && rowNum == data.length) {
+                  return pw.TextStyle(
+                    fontSize: 10,
+                    fontWeight: pw.FontWeight.bold,
+                    color: _navy,
+                  );
+                }
+                return null;
+              },
+              cellDecoration: (index, cell, rowNum) {
+                if (totalsRow != null && rowNum == data.length) {
+                  return pw.BoxDecoration(color: PdfColor.fromHex('#E8F7F0'));
+                }
+                return const pw.BoxDecoration();
+              },
+            ),
+        ],
       ),
     );
 

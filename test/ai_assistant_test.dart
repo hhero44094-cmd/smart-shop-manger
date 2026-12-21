@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:smart_shop_manager/data/services/ai/ai_data_tools.dart';
 import 'package:smart_shop_manager/data/services/ai/ai_settings_store.dart';
+import 'package:smart_shop_manager/core/utils/pdf_generator.dart';
 import 'package:smart_shop_manager/data/services/ai/gemini_ai_service.dart';
 
 Map<String, dynamic> textResponse(String text) => {
@@ -109,6 +110,31 @@ void main() {
     });
   });
 
+  group('list tools and plain text', () {
+    test('declarations include list/overview tools', () {
+      final names = AiDataTools.functionDeclarations()
+          .map((d) => d['name'])
+          .toList();
+      expect(
+        names,
+        containsAll([
+          'list_customers',
+          'list_suppliers',
+          'list_products',
+          'shop_overview',
+          'customer_balances',
+        ]),
+      );
+    });
+
+    test('stripMarkdown removes bold, headings and backticks', () {
+      expect(
+        GeminiAiService.stripMarkdown('- **adil**: Rs 700\n## Total\n`x`'),
+        '- adil: Rs 700\nTotal\nx',
+      );
+    });
+  });
+
   group('model fallback chain', () {
     test('quota on first model silently falls to the next', () async {
       final tried = <String>[];
@@ -202,6 +228,50 @@ void main() {
       final contents = secondBody!['contents'] as List;
       final lastParts = (contents.last as Map)['parts'] as List;
       expect((lastParts.first as Map).containsKey('functionResponse'), isTrue);
+    });
+  });
+
+  group('report PDFs', () {
+    bool isPdf(List<int> bytes) =>
+        bytes.length > 4 && String.fromCharCodes(bytes.take(4)) == '%PDF';
+
+    test('table report PDF builds with totals and many rows', () async {
+      final bytes = await PdfGenerator.generateTableReportPdf(
+        shopName: 'FJ General Store',
+        title: 'Udhaar Report',
+        subtitle: '2 customer',
+        headers: const ['#', 'Customer', 'Balance', 'Status'],
+        rows: [
+          for (var i = 0; i < 80; i++)
+            ['${i + 1}', 'customer $i', 'Rs ${i * 10}', 'Udhaar baqi'],
+        ],
+        totalsRow: const ['', 'Total', 'Rs 31,600', ''],
+      );
+      expect(isPdf(bytes), isTrue);
+      expect(bytes.length, greaterThan(2000));
+    });
+
+    test('table report PDF handles empty rows', () async {
+      final bytes = await PdfGenerator.generateTableReportPdf(
+        shopName: '',
+        title: 'Stock Report',
+        headers: const ['#', 'Product'],
+        rows: const [],
+      );
+      expect(isPdf(bytes), isTrue);
+    });
+
+    test('AI answer PDF builds and sanitizes punctuation', () async {
+      final bytes = await PdfGenerator.generateAiReportPdf(
+        shopName: 'FJ General Store',
+        entries: const [
+          AiReportEntry(
+            question: 'Sary customer ka list do?',
+            answer: 'Yeh rahe customers \u2014 adil: Rs 700\u2026\n- samir: Rs 0',
+          ),
+        ],
+      );
+      expect(isPdf(bytes), isTrue);
     });
   });
 }
