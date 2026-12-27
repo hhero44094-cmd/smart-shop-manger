@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/whatsapp_reminder.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -117,7 +118,30 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final symbol = settings.currencySymbol;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Customer Ledger')),
+      appBar: AppBar(
+        title: const Text('Customer Ledger'),
+        actions: [
+          if (_summary != null)
+            IconButton(
+              icon: const Icon(Icons.chat_rounded),
+              tooltip: 'WhatsApp Reminder',
+              onPressed: () async {
+                final error = await WhatsAppReminder.openReminder(
+                  phone: _summary!.customer.phone,
+                  customerName: _summary!.customer.name,
+                  shopName: settings.shopName,
+                  dueAmount: _summary!.balanceDue,
+                  currencySymbol: settings.currencySymbol,
+                );
+                if (error != null && context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(error)));
+                }
+              },
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _summary == null

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/whatsapp_reminder.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/dashboard_provider.dart';
@@ -233,6 +234,30 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    final settings = context.read<SettingsProvider>().settings;
+                    final error = await WhatsAppReminder.openReminder(
+                      phone: _summary!.customer.phone,
+                      customerName: _summary!.customer.name,
+                      shopName: settings.shopName,
+                      dueAmount: _summary!.balanceDue,
+                      currencySymbol: settings.currencySymbol,
+                    );
+                    if (error != null && context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error)));
+                    }
+                  },
+                  icon: const Icon(Icons.chat_rounded),
+                  label: Text(
+                    _summary!.balanceDue > 0
+                        ? 'WhatsApp par Udhaar Reminder Bhejen'
+                        : 'WhatsApp Message Bhejen',
                   ),
                 ),
                 const SizedBox(height: 12),

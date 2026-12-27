@@ -8,6 +8,7 @@ import '../../../data/models/return_model.dart';
 import '../../../data/models/sale_model.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../data/repositories/sale_repository.dart';
+import '../../../data/services/thermal_printer_service.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/product_provider.dart';
@@ -82,6 +83,32 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
       customer: _customer,
     );
     await PdfGenerator.sharePdf(bytes, '${_sale!.invoiceNumber}.pdf');
+  }
+
+  Future<void> _printParchi() async {
+    if (_sale == null) return;
+    final settings = context.read<SettingsProvider>().settings;
+    try {
+      await ThermalPrinterService.instance.printSaleReceipt(
+        sale: _sale!,
+        settings: settings,
+        customer: _customer,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Parchi print ho gayi.'),
+            backgroundColor: AppColors.emerald,
+          ),
+        );
+      }
+    } on ThermalPrinterException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
   }
 
   Future<void> _voidSale() async {
@@ -389,7 +416,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                     Expanded(
                       child: _DetailsActionButton(
                         icon: Icons.print_outlined,
-                        label: 'Print Invoice',
+                        label: 'Print PDF',
                         onPressed: _printInvoice,
                       ),
                     ),
@@ -403,6 +430,12 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                _DetailsActionButton(
+                  icon: Icons.receipt_long_rounded,
+                  label: 'Print Parchi (Thermal Printer)',
+                  onPressed: _printParchi,
                 ),
                 const SizedBox(height: 10),
 

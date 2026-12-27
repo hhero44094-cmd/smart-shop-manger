@@ -16,6 +16,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_logo.dart';
 import 'ai_settings_section.dart';
 import 'reset_shop_screen.dart';
+import 'thermal_printer_screen.dart';
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -606,6 +607,17 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   title: 'Invoice Settings',
                   subtitle: 'Prefix, footer text, logo & GST display',
                   onTap: _editInvoiceSettings,
+                ),
+                const Divider(height: 1),
+                _SettingsTile(
+                  icon: Icons.print_outlined,
+                  title: 'Thermal Printer',
+                  subtitle: 'Bluetooth parchi printer connect karen',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ThermalPrinterScreen(),
+                    ),
+                  ),
                 ),
                 const Divider(height: 1),
                 _SettingsTile(

@@ -9,6 +9,7 @@ import '../../../data/models/customer_model.dart';
 import '../../../data/models/sale_model.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../data/repositories/sale_repository.dart';
+import '../../../data/services/thermal_printer_service.dart';
 import '../../../providers/settings_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_logo.dart';
@@ -72,6 +73,32 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
       customer: _customer,
     );
     await PdfGenerator.sharePdf(bytes, '${_sale!.invoiceNumber}.pdf');
+  }
+
+  Future<void> _printParchi() async {
+    if (_sale == null) return;
+    final settings = context.read<SettingsProvider>().settings;
+    try {
+      await ThermalPrinterService.instance.printSaleReceipt(
+        sale: _sale!,
+        settings: settings,
+        customer: _customer,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Parchi print ho gayi.'),
+            backgroundColor: AppColors.emerald,
+          ),
+        );
+      }
+    } on ThermalPrinterException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
   }
 
   @override
@@ -465,30 +492,41 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _printInvoice,
-                            icon: const Icon(Icons.print_outlined),
-                            label: const Text(
-                              'Print',
-                              maxLines: 1,
-                              softWrap: false,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _printInvoice,
+                                icon: const Icon(Icons.print_outlined),
+                                label: const Text(
+                                  'Print',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: _sharePdf,
+                                icon: const Icon(Icons.share_outlined),
+                                label: const Text(
+                                  'Share PDF',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _sharePdf,
-                            icon: const Icon(Icons.share_outlined),
-                            label: const Text(
-                              'Share PDF',
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
-                          ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _printParchi,
+                          icon: const Icon(Icons.receipt_long_rounded),
+                          label: const Text('Print Parchi (Thermal Printer)'),
                         ),
                       ],
                     ),
