@@ -29,7 +29,7 @@ class AppCard extends StatelessWidget {
     final Color effectiveColor =
         color ?? (isDark ? AppColors.darkCard : AppColors.surfaceWhite);
     final Color effectiveBorder =
-        borderColor ?? (isDark ? AppColors.darkBorder : AppColors.border);
+        borderColor ?? (isDark ? AppColors.darkBorder : context.borderColor);
 
     final content = Container(
       margin: margin,

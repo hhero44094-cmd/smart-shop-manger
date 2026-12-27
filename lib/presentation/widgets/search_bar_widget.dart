@@ -30,10 +30,10 @@ class SearchBarWidget extends StatelessWidget {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: hintText,
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.search_rounded,
                 size: 20,
-                color: AppColors.textMuted,
+                color: context.mutedText,
               ),
               suffixIcon: controller.text.isNotEmpty
                   ? IconButton(
@@ -59,8 +59,7 @@ class SearchBarWidget extends StatelessWidget {
             height: 44,
             width: 44,
             decoration: BoxDecoration(
-              color:
-                  Theme.of(context).cardTheme.color ?? AppColors.cardBackground,
+              color: Theme.of(context).cardTheme.color ?? context.insetBg,
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
               border: Border.all(color: Theme.of(context).dividerColor),
             ),

@@ -59,7 +59,7 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _resolveColors(tone);
+    final colors = _resolveColors(context, tone);
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -90,33 +90,29 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
-  ({Color background, Color foreground}) _resolveColors(BadgeTone tone) {
+  ({Color background, Color foreground}) _resolveColors(
+    BuildContext context,
+    BadgeTone tone,
+  ) {
     switch (tone) {
       case BadgeTone.success:
         return (
-          background: AppColors.emeraldSoft,
-          foreground: AppColors.emerald,
+          background: context.softEmerald,
+          foreground: context.emeraldText,
         );
       case BadgeTone.warning:
-        return (
-          background: AppColors.warningAmberSoft,
-          foreground: AppColors.warningAmberDark,
-        );
+        return (background: context.softAmber, foreground: context.amberText);
       case BadgeTone.danger:
         return (
-          background: AppColors.alertRedSoft,
-          foreground: AppColors.alertRed,
+          background: context.softRed,
+          foreground: context.isDarkMode
+              ? const Color(0xFFF87171)
+              : AppColors.alertRed,
         );
       case BadgeTone.info:
-        return (
-          background: AppColors.infoBlueSoft,
-          foreground: AppColors.infoBlue,
-        );
+        return (background: context.softInfo, foreground: context.infoText);
       case BadgeTone.neutral:
-        return (
-          background: AppColors.cardBackground,
-          foreground: AppColors.textSecondary,
-        );
+        return (background: context.insetBg, foreground: context.secondaryText);
     }
   }
 }

@@ -62,7 +62,7 @@ class AppBarChart extends StatelessWidget {
           barTouchData: BarTouchData(
             enabled: true,
             touchTooltipData: BarTouchTooltipData(
-              getTooltipColor: (_) => AppColors.primaryNavy,
+              getTooltipColor: (_) => context.navySurface,
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 final label = points[group.x].label;
                 return BarTooltipItem(
@@ -80,8 +80,8 @@ class AppBarChart extends StatelessWidget {
             show: true,
             drawVerticalLine: false,
             horizontalInterval: paddedMaxY / 3,
-            getDrawingHorizontalLine: (_) => const FlLine(
-              color: AppColors.divider,
+            getDrawingHorizontalLine: (_) => FlLine(
+              color: context.themeDivider,
               strokeWidth: 0.8,
               dashArray: [4, 4],
             ),
@@ -101,12 +101,9 @@ class AppBarChart extends StatelessWidget {
                 interval: paddedMaxY / 2,
                 getTitlesWidget: (value, meta) {
                   if (value == 0) {
-                    return const Text(
+                    return Text(
                       '0',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 10, color: context.mutedText),
                     );
                   }
                   final label = value >= 1000
@@ -114,10 +111,7 @@ class AppBarChart extends StatelessWidget {
                       : value.toStringAsFixed(0);
                   return Text(
                     label,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: AppColors.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 10, color: context.mutedText),
                   );
                 },
               ),
@@ -136,10 +130,10 @@ class AppBarChart extends StatelessWidget {
                     space: 6,
                     child: Text(
                       points[idx].label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
+                        color: context.secondaryText,
                       ),
                     ),
                   );
@@ -233,8 +227,8 @@ class AppLineChart extends StatelessWidget {
             show: true,
             drawVerticalLine: false,
             horizontalInterval: (paddedMax - paddedMin) / 3,
-            getDrawingHorizontalLine: (_) => const FlLine(
-              color: AppColors.divider,
+            getDrawingHorizontalLine: (_) => FlLine(
+              color: context.themeDivider,
               strokeWidth: 0.8,
               dashArray: [4, 4],
             ),
@@ -242,7 +236,7 @@ class AppLineChart extends StatelessWidget {
           borderData: FlBorderData(show: false),
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => AppColors.primaryNavy,
+              getTooltipColor: (_) => context.navySurface,
               getTooltipItems: (spots) {
                 return spots.map((s) {
                   final idx = s.x.toInt();
@@ -279,10 +273,7 @@ class AppLineChart extends StatelessWidget {
                       : value.toStringAsFixed(0);
                   return Text(
                     label,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: AppColors.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 10, color: context.mutedText),
                   );
                 },
               ),
@@ -302,9 +293,9 @@ class AppLineChart extends StatelessWidget {
                     space: 6,
                     child: Text(
                       points[idx].label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: AppColors.textSecondary,
+                        color: context.secondaryText,
                       ),
                     ),
                   );
@@ -382,13 +373,13 @@ class AppDonutChart extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.cardBackground,
-            border: Border.all(color: AppColors.border),
+            color: context.insetBg,
+            border: Border.all(color: context.borderColor),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
               'No Data',
-              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 11, color: context.mutedText),
             ),
           ),
         ),
@@ -422,18 +413,18 @@ class AppDonutChart extends StatelessWidget {
                 if (centerTitle != null)
                   Text(
                     centerTitle!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primaryNavy,
+                      color: context.primaryText,
                     ),
                   ),
                 if (centerSubtitle != null)
                   Text(
                     centerSubtitle!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9.5,
-                      color: AppColors.textSecondary,
+                      color: context.secondaryText,
                     ),
                   ),
               ],

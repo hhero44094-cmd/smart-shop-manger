@@ -157,7 +157,7 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
                       label: 'Orders',
                       value: '${_report!.totalOrders}',
                       subLabel: 'Invoices',
-                      subColor: AppColors.textSecondary,
+                      subColor: context.secondaryText,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -169,7 +169,7 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
                         symbol: symbol,
                       ),
                       subLabel: 'per order',
-                      subColor: AppColors.textSecondary,
+                      subColor: context.secondaryText,
                     ),
                   ),
                 ],
@@ -236,7 +236,7 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
                                 width: 24,
                                 height: 24,
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
+                                  color: context.insetBg,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Center(
@@ -328,7 +328,7 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: AppColors.emeraldSoft,
+                              color: context.softEmerald,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(
@@ -401,10 +401,10 @@ class _PeriodChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryNavy : AppColors.cardBackground,
+          color: selected ? context.navySurface : context.insetBg,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.primaryNavy : AppColors.border,
+            color: selected ? context.navySurface : context.borderColor,
           ),
         ),
         child: Text(
@@ -412,7 +412,7 @@ class _PeriodChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textCharcoal,
+            color: selected ? Colors.white : context.charcoalText,
           ),
         ),
       ),
@@ -500,7 +500,7 @@ class _PaymentSummaryCard extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.emeraldSoft,
+                        color: context.softEmerald,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
@@ -540,12 +540,12 @@ class _PaymentSummaryCard extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.infoBlueSoft,
+                        color: context.softInfo,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.credit_score_outlined,
-                        color: AppColors.primaryNavy,
+                        color: context.primaryText,
                         size: 18,
                       ),
                     ),
@@ -587,7 +587,7 @@ class _PaymentSummaryCard extends StatelessWidget {
                 const SizedBox(width: 3),
                 Expanded(
                   flex: creditPct.round().clamp(1, 100),
-                  child: Container(height: 6, color: AppColors.primaryNavy),
+                  child: Container(height: 6, color: context.navySurface),
                 ),
               ],
             ),

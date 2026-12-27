@@ -96,7 +96,6 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
                     child: AppCard(
-                      color: Colors.white,
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         children: [
@@ -107,19 +106,15 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                               color: AppColors.emerald,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 32,
-                            ),
+                            child: const Icon(Icons.check_rounded, size: 32),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'Payment Received',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.primaryNavy,
+                              color: context.primaryText,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -128,10 +123,10 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                               _payment!.amount,
                               symbol: symbol,
                             ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.primaryNavy,
+                              color: context.primaryText,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -141,7 +136,7 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.emeraldSoft,
+                              color: context.softEmerald,
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.radiusPill,
                               ),
@@ -161,7 +156,7 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppColors.cardBackground,
+                              color: context.insetBg,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -175,7 +170,6 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                                   child: Text(
                                     AppFormatters.getInitials(_customer!.name),
                                     style: const TextStyle(
-                                      color: Colors.white,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -188,25 +182,25 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                                     children: [
                                       Text(
                                         _customer!.name,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryNavy,
+                                          color: context.primaryText,
                                         ),
                                       ),
                                       if (_customer!.phone.isNotEmpty)
                                         Text(
                                           _customer!.phone,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11.5,
-                                            color: AppColors.textSecondary,
+                                            color: context.secondaryText,
                                           ),
                                         ),
                                       if (_customer!.address.isNotEmpty)
                                         Text(
                                           _customer!.address,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: AppColors.textSecondary,
+                                            color: context.secondaryText,
                                           ),
                                         ),
                                     ],
@@ -246,18 +240,18 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: _payment!.remainingBalance > 0
-                                  ? AppColors.alertRedSoft
-                                  : AppColors.emeraldSoft,
+                                  ? context.softRed
+                                  : context.softEmerald,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   'Remaining Balance',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.primaryNavy,
+                                    color: context.primaryText,
                                   ),
                                 ),
                                 Text(
@@ -276,11 +270,11 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'Received with thanks.',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppColors.textSecondary,
+                              color: context.secondaryText,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -289,9 +283,9 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                             data: _payment!.receiptNumber,
                             width: 190,
                             height: 38,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 9.5,
-                              color: AppColors.textSecondary,
+                              color: context.secondaryText,
                             ),
                           ),
                         ],
@@ -337,17 +331,14 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12.5, color: context.secondaryText),
           ),
           Text(
             value,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: valueColor ?? AppColors.primaryNavy,
+              color: valueColor ?? context.primaryText,
             ),
           ),
         ],

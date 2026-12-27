@@ -156,11 +156,11 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text(
+                            Text(
                               'Balance Payable',
                               style: TextStyle(
                                 fontSize: 10,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             Text(
@@ -245,9 +245,9 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                     e.date,
                                     pattern: settings.dateFormat,
                                   ),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
-                                    color: AppColors.textMuted,
+                                    color: context.mutedText,
                                   ),
                                 ),
                                 Text(
@@ -257,9 +257,9 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                 if (e.subtitle.isNotEmpty)
                                   Text(
                                     e.subtitle,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10.5,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                               ],
@@ -287,7 +287,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: e.credit > 0
                                     ? AppColors.emerald
-                                    : AppColors.textMuted,
+                                    : context.mutedText,
                               ),
                             ),
                           ),

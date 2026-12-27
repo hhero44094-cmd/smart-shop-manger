@@ -141,7 +141,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryNavy,
+                      color: context.navySurface,
                       borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
                     ),
                     child: Column(
@@ -231,7 +231,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                           symbol: symbol,
                         ),
                         sub: 'Weighted Avg Cost',
-                        subColor: AppColors.textSecondary,
+                        subColor: context.secondaryText,
                       ),
                       _PnlMetricCard(
                         label: 'Gross Profit',
@@ -309,7 +309,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                         _MarginProgressRow(
                           label: 'Net Margin',
                           percent: _data!.netMarginPercent,
-                          color: AppColors.infoBlue,
+                          color: context.infoText,
                         ),
                       ],
                     ),
@@ -404,7 +404,7 @@ class _MarginProgressRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: normalized,
             minHeight: 7,
-            backgroundColor: AppColors.cardBackground,
+            backgroundColor: context.insetBg,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),

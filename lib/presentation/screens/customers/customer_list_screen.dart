@@ -87,11 +87,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Customers',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -104,9 +104,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                                     context,
                                   ).textTheme.headlineMedium,
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.people_outline,
-                                  color: AppColors.textMuted,
+                                  color: context.mutedText,
                                   size: 20,
                                 ),
                               ],
@@ -122,11 +122,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Udhaar',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -314,10 +314,10 @@ class _FilterTab extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryNavy : AppColors.cardBackground,
+          color: selected ? context.navySurface : context.insetBg,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.primaryNavy : AppColors.border,
+            color: selected ? context.navySurface : context.borderColor,
           ),
         ),
         child: Text(
@@ -325,7 +325,7 @@ class _FilterTab extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textCharcoal,
+            color: selected ? Colors.white : context.charcoalText,
           ),
         ),
       ),

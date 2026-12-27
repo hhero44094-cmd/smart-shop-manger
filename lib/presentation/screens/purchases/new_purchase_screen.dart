@@ -203,7 +203,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                               final s = filtered[i];
                               return ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor: AppColors.primaryNavy,
+                                  backgroundColor: context.navySurface,
                                   child: Text(
                                     AppFormatters.getInitials(s.companyName),
                                     style: const TextStyle(
@@ -459,7 +459,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: AppColors.emeraldSoft,
+                          color: context.softEmerald,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
@@ -473,11 +473,11 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Supplier *',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             Text(
@@ -488,9 +488,9 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: AppColors.textMuted,
+                        color: context.mutedText,
                       ),
                     ],
                   ),
@@ -516,7 +516,7 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                       height: 46,
                       width: 46,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryNavy,
+                        color: context.navySurface,
                         borderRadius: BorderRadius.circular(
                           AppSpacing.radiusMd,
                         ),
@@ -627,11 +627,11 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Qty',
                                         style: TextStyle(
                                           fontSize: 10.5,
-                                          color: AppColors.textMuted,
+                                          color: context.mutedText,
                                         ),
                                       ),
                                       Text(
@@ -648,11 +648,11 @@ class _NewPurchaseScreenState extends State<NewPurchaseScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Purchase Price',
                                         style: TextStyle(
                                           fontSize: 10.5,
-                                          color: AppColors.textMuted,
+                                          color: context.mutedText,
                                         ),
                                       ),
                                       Text(
@@ -909,10 +909,10 @@ class _PayStatusPill extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.emerald : AppColors.cardBackground,
+            color: selected ? AppColors.emerald : context.insetBg,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected ? AppColors.emerald : AppColors.border,
+              color: selected ? AppColors.emerald : context.borderColor,
             ),
           ),
           child: Center(
@@ -921,7 +921,7 @@ class _PayStatusPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : AppColors.textCharcoal,
+                color: selected ? Colors.white : context.charcoalText,
               ),
             ),
           ),

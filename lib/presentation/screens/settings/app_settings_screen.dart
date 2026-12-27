@@ -11,6 +11,7 @@ import '../../../providers/settings_provider.dart';
 import '../../../providers/sync_provider.dart';
 import '../../navigation/main_shell.dart';
 import '../auth/create_pin_screen.dart';
+import '../auth/forgot_pin_flow.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_logo.dart';
 import 'ai_settings_section.dart';
@@ -56,7 +57,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   },
                   child: CircleAvatar(
                     radius: 32,
-                    backgroundColor: AppColors.primaryNavy,
+                    backgroundColor: context.navySurface,
                     backgroundImage:
                         logoPath != null && File(logoPath!).existsSync()
                         ? FileImage(File(logoPath!))
@@ -228,7 +229,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
 
-    final ok = await showDialog<bool>(
+    final action = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Change PIN'),
@@ -241,6 +242,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               maxLength: 4,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'Current PIN'),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => Navigator.pop(ctx, 'forgot'),
+                child: const Text('Forgot PIN?'),
+              ),
             ),
             TextField(
               controller: newCtrl,
@@ -260,19 +268,33 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx, 'cancel'),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () => Navigator.pop(ctx, 'update'),
             child: const Text('Update'),
           ),
         ],
       ),
     );
 
-    if (ok != true || !mounted) return;
+    if (!mounted) return;
+    if (action == 'forgot') {
+      // Old PIN forgotten: re-confirm the shop account instead, then
+      // set a brand-new PIN. Same flow as the lock screen.
+      final reset = await runForgotPinFlow(context);
+      if (!mounted || !reset) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PIN reset successfully!'),
+          backgroundColor: AppColors.emerald,
+        ),
+      );
+      return;
+    }
+    if (action != 'update') return;
     if (!SecurityUtils.isValidPinFormat(newCtrl.text) ||
         newCtrl.text != confirmCtrl.text) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -459,7 +481,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.primaryNavy,
+                color: context.navySurface,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
               ),
               child: Row(
@@ -614,9 +636,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
-                  secondary: const Icon(
+                  secondary: Icon(
                     Icons.dark_mode_outlined,
-                    color: AppColors.primaryNavy,
+                    color: context.primaryText,
                   ),
                   title: const Text('Dark Mode'),
                   subtitle: const Text('Easy on eyes at night'),
@@ -656,7 +678,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.alertRedSoft,
+                  color: context.softRed,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -692,12 +714,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               children: [
                 const AppLogo(size: 48),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'SMART SHOP MANAGER',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: AppColors.primaryNavy,
+                    color: context.primaryText,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -736,7 +758,7 @@ class _SettingsTile extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: AppColors.emeraldSoft,
+          color: context.softEmerald,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: AppColors.emerald, size: 19),
@@ -749,7 +771,7 @@ class _SettingsTile extends StatelessWidget {
           if (trailingText != null)
             Text(trailingText!, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          Icon(Icons.chevron_right_rounded, color: context.mutedText),
         ],
       ),
       onTap: onTap,
@@ -820,7 +842,7 @@ class _AccountSyncCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.emeraldSoft,
+                  color: context.softEmerald,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(

@@ -108,7 +108,7 @@ class _ProductInventoryScreenState extends State<ProductInventoryScreen> {
                       _MiniStat(
                         label: 'Low Stock',
                         value: '${val.lowStockCount}',
-                        valueColor: AppColors.warningAmberDark,
+                        valueColor: context.amberText,
                       ),
                       const SizedBox(width: 8),
                       _MiniStat(
@@ -288,10 +288,7 @@ class _MiniStat extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 10,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 10, color: context.secondaryText),
             ),
           ],
         ),
@@ -318,10 +315,10 @@ class _CatChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryNavy : AppColors.cardBackground,
+          color: selected ? context.navySurface : context.insetBg,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.primaryNavy : AppColors.border,
+            color: selected ? context.navySurface : context.borderColor,
           ),
         ),
         child: Center(
@@ -330,7 +327,7 @@ class _CatChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : AppColors.textCharcoal,
+              color: selected ? Colors.white : context.charcoalText,
             ),
           ),
         ),

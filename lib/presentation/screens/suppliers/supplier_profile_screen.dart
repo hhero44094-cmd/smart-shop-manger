@@ -228,11 +228,11 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Purchases',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -256,11 +256,11 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Paid',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -286,16 +286,16 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                       child: AppCard(
                         padding: const EdgeInsets.all(11),
                         color: _summary!.balancePayable > 0
-                            ? AppColors.alertRedSoft
-                            : AppColors.emeraldSoft,
+                            ? context.softRed
+                            : context.softEmerald,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Balance Payable',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -339,7 +339,11 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _openMakePaymentDialog,
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Make Payment', maxLines: 1, softWrap: false),
+                        label: const Text(
+                          'Make Payment',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -407,10 +411,10 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.receipt_long_outlined,
                                   size: 20,
-                                  color: AppColors.primaryNavy,
+                                  color: context.primaryText,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -445,7 +449,7 @@ class _SupplierProfileScreenState extends State<SupplierProfileScreen> {
                                     fontWeight: FontWeight.w700,
                                     color: e.credit > 0 && e.debit == 0
                                         ? AppColors.emerald
-                                        : AppColors.textPrimary,
+                                        : context.primaryText,
                                   ),
                                 ),
                               ],

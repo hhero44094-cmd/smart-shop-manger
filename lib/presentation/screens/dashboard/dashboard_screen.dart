@@ -59,7 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onTap: () => Scaffold.of(context).openDrawer(),
                     child: CircleAvatar(
                       radius: 21,
-                      backgroundColor: AppColors.primaryNavy,
+                      backgroundColor: context.navySurface,
                       child: Text(
                         AppFormatters.getInitials(settings.shopName),
                         style: const TextStyle(
@@ -159,10 +159,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [AppColors.primaryNavy, AppColors.emeraldDark],
+                      colors: [context.navySurface, context.emeraldText],
                     ),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                   ),
@@ -215,13 +215,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.primaryNavy,
-                        AppColors.primaryNavyLight,
-                      ],
+                      colors: [context.navySurface, AppColors.primaryNavyLight],
                     ),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
                   ),
@@ -361,11 +358,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Receivables',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -399,11 +396,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Payables',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -435,11 +432,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Stock Value',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -465,7 +462,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 // Low Stock Alert Banner
                 if (summary.totalStockAlerts > 0) ...[
                   AppCard(
-                    color: AppColors.alertRedSoft,
+                    color: context.softRed,
                     borderColor: AppColors.alertRed.withValues(alpha: 0.28),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -502,17 +499,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             children: [
                               Text(
                                 context.tr('low_stock_alert'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryNavy,
+                                  color: context.primaryText,
                                 ),
                               ),
                               Text(
                                 '${summary.totalStockAlerts} products need reorder (${summary.outOfStockCount} out of stock)',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
-                                  color: AppColors.textCharcoal,
+                                  color: context.charcoalText,
                                 ),
                               ),
                             ],
@@ -560,7 +557,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _QuickActionChip(
                       icon: Icons.local_shipping_outlined,
                       label: context.tr('new_purchase'),
-                      color: AppColors.infoBlue,
+                      color: context.infoText,
                       onTap: () =>
                           Navigator.pushNamed(
                             context,
@@ -590,7 +587,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _QuickActionChip(
                       icon: Icons.people_outline_rounded,
                       label: context.tr('udhaar'),
-                      color: AppColors.purpleAccent,
+                      color: context.purpleText,
                       onTap: () =>
                           Navigator.pushNamed(
                             context,
@@ -620,11 +617,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Container(
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              color: AppColors.cardBackground,
+                              color: context.insetBg,
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.radiusSm,
                               ),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: context.borderColor),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -788,7 +785,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               children: [
                                 CircleAvatar(
                                   radius: 13,
-                                  backgroundColor: AppColors.emeraldSoft,
+                                  backgroundColor: context.softEmerald,
                                   child: Text(
                                     '${i + 1}',
                                     style: const TextStyle(
@@ -934,7 +931,7 @@ class _QuickActionChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: filled ? Colors.white : AppColors.textPrimary,
+                  color: filled ? Colors.white : context.primaryText,
                 ),
               ),
             ],
@@ -963,7 +960,7 @@ class _PeriodToggleChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryNavy : Colors.transparent,
+          color: selected ? context.navySurface : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
@@ -971,7 +968,7 @@ class _PeriodToggleChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : AppColors.textSecondary,
+            color: selected ? Colors.white : context.secondaryText,
           ),
         ),
       ),

@@ -127,7 +127,7 @@ class _MainShellState extends State<MainShell> {
                     _QuickActionTile(
                       icon: Icons.local_shipping_outlined,
                       label: context.tr('new_purchase'),
-                      color: AppColors.infoBlue,
+                      color: context.infoText,
                       onTap: () {
                         Navigator.pop(sheetCtx);
                         Navigator.pushNamed(context, AppRoutes.newPurchase);
@@ -154,7 +154,7 @@ class _MainShellState extends State<MainShell> {
                     _QuickActionTile(
                       icon: Icons.payments_outlined,
                       label: 'Receive Payment',
-                      color: AppColors.purpleAccent,
+                      color: context.purpleText,
                       onTap: () {
                         Navigator.pop(sheetCtx);
                         Navigator.pushNamed(context, AppRoutes.customerList);
@@ -163,7 +163,7 @@ class _MainShellState extends State<MainShell> {
                     _QuickActionTile(
                       icon: Icons.lock_clock_outlined,
                       label: 'Close Day',
-                      color: AppColors.primaryNavy,
+                      color: context.primaryText,
                       onTap: () {
                         Navigator.pop(sheetCtx);
                         Navigator.pushNamed(
@@ -285,7 +285,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.emerald : AppColors.textSecondary;
+    final color = selected ? AppColors.emerald : context.secondaryText;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -353,7 +353,7 @@ class _QuickActionTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: filled ? Colors.white : AppColors.textPrimary,
+                color: filled ? Colors.white : context.primaryText,
               ),
             ),
           ],
@@ -394,7 +394,7 @@ class _MoreModulesTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.primaryNavy,
+              color: context.navySurface,
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             ),
             child: Row(
@@ -453,21 +453,21 @@ class _MoreModulesTab extends StatelessWidget {
                 icon: Icons.local_shipping_outlined,
                 title: 'Suppliers',
                 subtitle: 'Payables & purchases',
-                color: AppColors.infoBlue,
+                color: context.infoText,
                 route: AppRoutes.supplierList,
               ),
               _ModuleItem(
                 icon: Icons.account_balance_wallet_outlined,
                 title: 'Cash Management',
                 subtitle: 'Cash in / out',
-                color: AppColors.primaryNavy,
+                color: context.primaryText,
                 route: AppRoutes.cashManagement,
               ),
               _ModuleItem(
                 icon: Icons.lock_clock_outlined,
                 title: 'Daily Cash Closing',
                 subtitle: 'Verify drawer cash',
-                color: AppColors.tealAccent,
+                color: context.tealText,
                 route: AppRoutes.dailyCashClosing,
               ),
               _ModuleItem(
@@ -481,7 +481,7 @@ class _MoreModulesTab extends StatelessWidget {
                 icon: Icons.add_shopping_cart_rounded,
                 title: 'Purchases',
                 subtitle: 'History & returns',
-                color: AppColors.purpleAccent,
+                color: context.purpleText,
                 route: AppRoutes.purchaseHistory,
               ),
             ],
@@ -502,14 +502,14 @@ class _MoreModulesTab extends StatelessWidget {
                 icon: Icons.assessment_outlined,
                 title: 'Reports Center',
                 subtitle: 'PDF & CSV export',
-                color: AppColors.infoBlue,
+                color: context.infoText,
                 route: AppRoutes.reportsDashboard,
               ),
               _ModuleItem(
                 icon: Icons.history_rounded,
                 title: 'Sales History',
                 subtitle: 'Invoices & returns',
-                color: AppColors.warningAmberDark,
+                color: context.amberText,
                 route: AppRoutes.salesHistory,
               ),
               _ModuleItem(
@@ -548,9 +548,9 @@ class _MoreModulesTab extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.settings_outlined,
-                    color: AppColors.primaryNavy,
+                    color: context.primaryText,
                   ),
                   title: Text(context.tr('app_settings')),
                   subtitle: const Text('Shop profile, PIN, language, invoice'),
@@ -571,7 +571,7 @@ class _MoreModulesTab extends StatelessWidget {
       text,
       style: Theme.of(
         context,
-      ).textTheme.titleMedium?.copyWith(color: AppColors.textSecondary),
+      ).textTheme.titleMedium?.copyWith(color: context.secondaryText),
     );
   }
 }
@@ -672,7 +672,7 @@ class _AppNavigationDrawer extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(18),
-              color: AppColors.primaryNavy,
+              color: context.navySurface,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -85,11 +85,11 @@ class _StockReportScreenState extends State<StockReportScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Total Stock Value',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -117,20 +117,20 @@ class _StockReportScreenState extends State<StockReportScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Low Stock',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 '${_report!.valuation.lowStockCount}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.warningAmberDark,
+                                  color: context.amberText,
                                 ),
                               ),
                             ],
@@ -144,11 +144,11 @@ class _StockReportScreenState extends State<StockReportScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Out of Stock',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -323,7 +323,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
                                       fontWeight: FontWeight.w600,
                                       color: isLow
                                           ? AppColors.alertRed
-                                          : AppColors.textPrimary,
+                                          : context.primaryText,
                                     ),
                                   ),
                                 ),

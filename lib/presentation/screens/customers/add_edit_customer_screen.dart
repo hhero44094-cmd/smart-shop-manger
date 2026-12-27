@@ -120,14 +120,14 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
                 width: 82,
                 height: 82,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBackground,
+                  color: context.insetBg,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border, width: 1.5),
+                  border: Border.all(color: context.borderColor, width: 1.5),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.person_outline_rounded,
                   size: 40,
-                  color: AppColors.textMuted,
+                  color: context.mutedText,
                 ),
               ),
             ),

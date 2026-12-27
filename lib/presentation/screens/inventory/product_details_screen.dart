@@ -196,11 +196,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       height: 170,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: AppColors.cardBackground,
+                        color: context.insetBg,
                         borderRadius: BorderRadius.circular(
                           AppSpacing.radiusLg,
                         ),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: context.borderColor),
                       ),
                       child:
                           _product!.imagePath != null &&
@@ -214,10 +214,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 fit: BoxFit.cover,
                               ),
                             )
-                          : const Icon(
+                          : Icon(
                               Icons.inventory_2_outlined,
                               size: 56,
-                              color: AppColors.textMuted,
+                              color: context.mutedText,
                             ),
                     ),
                     Positioned(
@@ -481,10 +481,7 @@ class _MetricTile extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 10,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 10, color: context.secondaryText),
             ),
             const SizedBox(height: 3),
             Text(

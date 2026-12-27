@@ -87,11 +87,11 @@ class _SupplierListScreenState extends State<SupplierListScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Suppliers',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -110,11 +110,11 @@ class _SupplierListScreenState extends State<SupplierListScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Payable',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -267,7 +267,7 @@ class _SupplierListScreenState extends State<SupplierListScreen> {
                                       fontWeight: FontWeight.w700,
                                       color: s.currentBalance > 0
                                           ? AppColors.alertRed
-                                          : AppColors.textPrimary,
+                                          : context.primaryText,
                                     ),
                                   ),
                                   const SizedBox(height: 3),

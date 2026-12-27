@@ -196,12 +196,12 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
+                                  color: context.insetBg,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.receipt_outlined,
-                                  color: AppColors.primaryNavy,
+                                  color: context.primaryText,
                                   size: 20,
                                 ),
                               ),
@@ -285,10 +285,10 @@ class _FilterChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryNavy : AppColors.cardBackground,
+          color: selected ? context.navySurface : context.insetBg,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.primaryNavy : AppColors.border,
+            color: selected ? context.navySurface : context.borderColor,
           ),
         ),
         child: Text(
@@ -296,7 +296,7 @@ class _FilterChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textCharcoal,
+            color: selected ? Colors.white : context.charcoalText,
           ),
         ),
       ),

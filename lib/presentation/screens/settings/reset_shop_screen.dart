@@ -108,7 +108,7 @@ class _ResetShopScreenState extends State<ResetShopScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.alertRedSoft,
+              color: context.softRed,
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
               border: Border.all(color: AppColors.alertRed),
             ),

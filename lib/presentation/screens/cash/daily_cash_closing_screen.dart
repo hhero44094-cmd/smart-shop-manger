@@ -159,10 +159,10 @@ class _DailyCashClosingScreenState extends State<DailyCashClosingScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_today_outlined,
                             size: 18,
-                            color: AppColors.primaryNavy,
+                            color: context.primaryText,
                           ),
                           const SizedBox(width: 10),
                           Text(
@@ -246,7 +246,7 @@ class _DailyCashClosingScreenState extends State<DailyCashClosingScreen> {
                 const SizedBox(height: 12),
 
                 AppCard(
-                  color: AppColors.cardBackground,
+                  color: context.insetBg,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -282,8 +282,8 @@ class _DailyCashClosingScreenState extends State<DailyCashClosingScreen> {
 
                 AppCard(
                   color: diff.abs() < 0.01
-                      ? AppColors.emeraldSoft
-                      : AppColors.warningAmberSoft,
+                      ? context.softEmerald
+                      : context.softAmber,
                   borderColor: diff.abs() < 0.01
                       ? AppColors.emerald.withValues(alpha: 0.3)
                       : AppColors.warningAmber.withValues(alpha: 0.4),
@@ -295,7 +295,7 @@ class _DailyCashClosingScreenState extends State<DailyCashClosingScreen> {
                             : Icons.info_outline_rounded,
                         color: diff.abs() < 0.01
                             ? AppColors.emerald
-                            : AppColors.warningAmberDark,
+                            : context.amberText,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -330,7 +330,7 @@ class _DailyCashClosingScreenState extends State<DailyCashClosingScreen> {
                           fontWeight: FontWeight.w800,
                           color: diff.abs() < 0.01
                               ? AppColors.emerald
-                              : AppColors.warningAmberDark,
+                              : context.amberText,
                         ),
                       ),
                     ],

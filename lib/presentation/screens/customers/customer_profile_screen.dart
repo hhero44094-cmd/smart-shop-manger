@@ -246,11 +246,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Purchases',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -274,11 +274,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Total Paid',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -304,16 +304,16 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       child: AppCard(
                         padding: const EdgeInsets.all(11),
                         color: _summary!.balanceDue > 0
-                            ? AppColors.alertRedSoft
-                            : AppColors.emeraldSoft,
+                            ? context.softRed
+                            : context.softEmerald,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Balance Due',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -394,8 +394,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                             CircleAvatar(
                               radius: 16,
                               backgroundColor: isPayment
-                                  ? AppColors.emeraldSoft
-                                  : AppColors.cardBackground,
+                                  ? context.softEmerald
+                                  : context.insetBg,
                               child: Icon(
                                 isPayment
                                     ? Icons.arrow_upward_rounded
@@ -403,7 +403,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                                 size: 16,
                                 color: isPayment
                                     ? AppColors.emerald
-                                    : AppColors.primaryNavy,
+                                    : context.primaryText,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -438,7 +438,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                                 fontWeight: FontWeight.w700,
                                 color: isPayment
                                     ? AppColors.emerald
-                                    : AppColors.textPrimary,
+                                    : context.primaryText,
                               ),
                             ),
                           ],
@@ -469,7 +469,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _openReceivePaymentDialog,
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Receive Payment', maxLines: 1, softWrap: false),
+                        label: const Text(
+                          'Receive Payment',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

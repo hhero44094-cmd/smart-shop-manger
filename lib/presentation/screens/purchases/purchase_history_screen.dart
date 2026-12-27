@@ -127,12 +127,12 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: AppColors.infoBlueSoft,
+                                  color: context.softInfo,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.receipt_long_outlined,
-                                  color: AppColors.infoBlue,
+                                  color: context.infoText,
                                   size: 20,
                                 ),
                               ),

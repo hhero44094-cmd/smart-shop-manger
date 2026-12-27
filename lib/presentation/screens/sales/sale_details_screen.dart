@@ -334,7 +334,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                         ),
                         valueColor: _sale!.dueAmount > 0
                             ? AppColors.alertRed
-                            : AppColors.textPrimary,
+                            : context.primaryText,
                       ),
                     ],
                   ),
@@ -343,7 +343,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                 if (_returns.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   AppCard(
-                    color: AppColors.warningAmberSoft,
+                    color: context.softAmber,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -367,9 +367,9 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                                     r.totalAmount,
                                     symbol: symbol,
                                   ),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.warningAmberDark,
+                                    color: context.amberText,
                                   ),
                                 ),
                               ],
@@ -482,7 +482,7 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textMuted),
+        Icon(icon, size: 16, color: context.mutedText),
         const SizedBox(width: 8),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
         const Spacer(),
@@ -557,7 +557,7 @@ class _DetailsActionButton extends StatelessWidget {
         ? Colors.white
         : destructive
         ? AppColors.alertRed
-        : AppColors.primaryNavy;
+        : context.primaryText;
     final content = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -604,7 +604,7 @@ class _DetailsActionButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: foreground,
           side: BorderSide(
-            color: destructive ? AppColors.alertRed : AppColors.border,
+            color: destructive ? AppColors.alertRed : context.borderColor,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           shape: RoundedRectangleBorder(

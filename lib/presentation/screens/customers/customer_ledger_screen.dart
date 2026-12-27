@@ -166,18 +166,18 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: _summary!.balanceDue > 0
-                                ? AppColors.alertRedSoft
-                                : AppColors.emeraldSoft,
+                                ? context.softRed
+                                : context.softEmerald,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text(
+                              Text(
                                 'Balance Due',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               Text(
@@ -287,9 +287,9 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                         e.date,
                                         pattern: settings.dateFormat,
                                       ),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 10.5,
-                                        color: AppColors.textMuted,
+                                        color: context.mutedText,
                                       ),
                                     ),
                                     Text(
@@ -301,9 +301,9 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                     if (e.subtitle.isNotEmpty)
                                       Text(
                                         e.subtitle,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
-                                          color: AppColors.textSecondary,
+                                          color: context.secondaryText,
                                         ),
                                       ),
                                   ],
@@ -331,7 +331,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                     fontWeight: FontWeight.w600,
                                     color: e.credit > 0
                                         ? AppColors.emerald
-                                        : AppColors.textMuted,
+                                        : context.mutedText,
                                   ),
                                 ),
                               ),

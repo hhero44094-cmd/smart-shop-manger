@@ -235,7 +235,7 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: selected
-                              ? AppColors.primaryNavy
+                              ? context.navySurface
                               : Colors.transparent,
                           width: 2.4,
                         ),

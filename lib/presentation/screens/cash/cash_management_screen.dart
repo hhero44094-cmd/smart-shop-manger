@@ -178,11 +178,11 @@ class _CashManagementScreenState extends State<CashManagementScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          AppColors.primaryNavy,
+                          context.navySurface,
                           AppColors.primaryNavyLight,
                         ],
                       ),
@@ -361,7 +361,7 @@ class _CashManagementScreenState extends State<CashManagementScreen> {
                         child: _CashActionBox(
                           icon: Icons.lock_clock_outlined,
                           label: 'Daily Closing',
-                          color: AppColors.infoBlue,
+                          color: context.infoText,
                           onTap: () => Navigator.pushNamed(
                             context,
                             AppRoutes.dailyCashClosing,
@@ -403,8 +403,8 @@ class _CashManagementScreenState extends State<CashManagementScreen> {
                               CircleAvatar(
                                 radius: 17,
                                 backgroundColor: isIn
-                                    ? AppColors.emeraldSoft
-                                    : AppColors.alertRedSoft,
+                                    ? context.softEmerald
+                                    : context.softRed,
                                 child: Icon(
                                   isIn
                                       ? Icons.arrow_downward_rounded
@@ -487,10 +487,7 @@ class _FlowMiniCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 10, color: context.secondaryText),
           ),
           const SizedBox(height: 4),
           Text(
@@ -543,7 +540,7 @@ class _CashActionBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.primaryText,
               ),
             ),
           ],

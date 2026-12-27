@@ -2,13 +2,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../data/services/auth_service.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../navigation/main_shell.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/auth_background.dart';
 import 'create_pin_screen.dart';
+import 'forgot_pin_flow.dart';
 
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
@@ -110,118 +110,18 @@ class _LockScreenState extends State<LockScreen>
     }
   }
 
-  /// Forgot PIN: re-confirm the shop account (password or Google), then
-  /// let the shopkeeper set a new PIN. Needs internet; shop data stays
-  /// safe in the cloud either way.
+  /// Forgot PIN: account re-confirmation, then a new PIN. The same
+  /// flow Settings uses, so both places behave identically.
   Future<void> _forgotPin() async {
     if (_resetting) return;
-    final service = AuthService.instance;
-    if (!service.firebaseReady || !service.isLoggedIn) {
-      _showMessage(
-        'PIN reset needs your shop account. Connect to the internet and '
-        'log in first — your data stays safe in the cloud.',
-      );
-      return;
-    }
-
-    bool confirmed = false;
-    if (service.hasPasswordProvider) {
-      confirmed = await _confirmWithPassword(service);
-    } else if (service.hasGoogleProvider) {
-      setState(() => _resetting = true);
-      try {
-        confirmed = await service.reauthenticateWithGoogle();
-        if (!confirmed && mounted) {
-          _showMessage(
-            'Google confirmation was cancelled or a different account '
-            'was chosen. Use the same Google account as this shop.',
-          );
-        }
-      } catch (e) {
-        if (mounted) _showMessage(AuthService.friendlyError(e));
-      } finally {
-        if (mounted) setState(() => _resetting = false);
-      }
-    } else {
-      _showMessage(
-        'PIN reset needs internet to confirm your account. '
-        'Your data stays safe in the cloud.',
-      );
-      return;
-    }
-
-    if (!confirmed || !mounted) return;
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => const CreatePinScreen(
-          title: 'Set a new PIN',
-          subtitle: 'Account confirmed. Choose a new 4-digit PIN.',
-        ),
-      ),
-    );
-    if (created == true && mounted) {
+    setState(() => _resetting = true);
+    final created = await runForgotPinFlow(context);
+    if (!mounted) return;
+    setState(() => _resetting = false);
+    if (created) {
       context.read<AuthProvider>().unlockBypass();
       Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
     }
-  }
-
-  Future<bool> _confirmWithPassword(AuthService service) async {
-    final passwordCtrl = TextEditingController();
-    final email = service.currentEmail ?? '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Forgot PIN?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Enter your account password for $email to confirm it is '
-              'you. Internet is needed for this check.',
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: passwordCtrl,
-              obscureText: true,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Account password',
-                prefixIcon: Icon(Icons.lock_outline_rounded),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 40)),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return false;
-    setState(() => _resetting = true);
-    try {
-      await service.reauthenticateWithPassword(passwordCtrl.text);
-      return true;
-    } catch (e) {
-      if (mounted) _showMessage(AuthService.friendlyError(e));
-      return false;
-    } finally {
-      if (mounted) setState(() => _resetting = false);
-    }
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 5)),
-    );
   }
 
   @override

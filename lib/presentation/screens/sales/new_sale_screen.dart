@@ -211,8 +211,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       ),
                       const SizedBox(height: 10),
                       ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: AppColors.emeraldSoft,
+                        leading: CircleAvatar(
+                          backgroundColor: context.softEmerald,
                           child: Icon(
                             Icons.person_outline,
                             color: AppColors.emerald,
@@ -245,7 +245,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             final c = filtered[i];
                             return ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: AppColors.primaryNavy,
+                                backgroundColor: context.navySurface,
                                 child: Text(
                                   AppFormatters.getInitials(c.name),
                                   style: const TextStyle(
@@ -497,8 +497,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             Container(
               width: 58,
               height: 58,
-              decoration: const BoxDecoration(
-                color: AppColors.emeraldSoft,
+              decoration: BoxDecoration(
+                color: context.softEmerald,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -687,7 +687,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       height: 46,
                       width: 46,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryNavy,
+                        color: context.navySurface,
                         borderRadius: BorderRadius.circular(
                           AppSpacing.radiusMd,
                         ),
@@ -747,8 +747,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       Container(
                         width: 38,
                         height: 38,
-                        decoration: const BoxDecoration(
-                          color: AppColors.emeraldSoft,
+                        decoration: BoxDecoration(
+                          color: context.softEmerald,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -775,9 +775,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: AppColors.textMuted,
+                        color: context.mutedText,
                       ),
                     ],
                   ),
@@ -969,9 +969,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           const SizedBox(height: 10),
                           Text(
                             'Full amount (${AppFormatters.formatCurrency(_grandTotal, symbol: symbol)}) will be added to ${_selectedCustomer?.name ?? 'customer'} Udhaar.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.warningAmberDark,
+                              color: context.amberText,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1013,11 +1013,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Discount',
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: context.secondaryText,
                             ),
                           ),
                           Row(
@@ -1136,7 +1136,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             style: TextStyle(
                               color: p.currentStock <= 0
                                   ? AppColors.alertRed
-                                  : AppColors.textSecondary,
+                                  : context.secondaryText,
                             ),
                           ),
                           trailing: Text(
@@ -1188,14 +1188,14 @@ class _ProductThumb extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: context.insetBg,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.borderColor),
       ),
-      child: const Icon(
+      child: Icon(
         Icons.inventory_2_outlined,
         size: 20,
-        color: AppColors.textMuted,
+        color: context.mutedText,
       ),
     );
   }
@@ -1221,14 +1221,14 @@ class _StepButton extends StatelessWidget {
         width: 28,
         height: 28,
         decoration: BoxDecoration(
-          color: filled ? AppColors.emerald : AppColors.cardBackground,
+          color: filled ? AppColors.emerald : context.insetBg,
           borderRadius: BorderRadius.circular(6),
-          border: filled ? null : Border.all(color: AppColors.border),
+          border: filled ? null : Border.all(color: context.borderColor),
         ),
         child: Icon(
           icon,
           size: 16,
-          color: filled ? Colors.white : AppColors.primaryNavy,
+          color: filled ? Colors.white : context.primaryText,
         ),
       ),
     );
@@ -1254,10 +1254,10 @@ class _PayTypeChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.emerald : AppColors.cardBackground,
+            color: selected ? AppColors.emerald : context.insetBg,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected ? AppColors.emerald : AppColors.border,
+              color: selected ? AppColors.emerald : context.borderColor,
             ),
           ),
           child: Center(
@@ -1266,7 +1266,7 @@ class _PayTypeChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : AppColors.textCharcoal,
+                color: selected ? Colors.white : context.charcoalText,
               ),
             ),
           ),
@@ -1289,7 +1289,7 @@ class _TotalRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: context.secondaryText),
         ),
         Text(
           value,

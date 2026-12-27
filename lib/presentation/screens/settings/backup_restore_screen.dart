@@ -190,9 +190,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 Container(
                   height: 112,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
+                    color: context.insetBg,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -200,8 +200,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       Container(
                         width: 52,
                         height: 52,
-                        decoration: const BoxDecoration(
-                          color: AppColors.emeraldSoft,
+                        decoration: BoxDecoration(
+                          color: context.softEmerald,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -215,7 +215,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         width: 68,
                         height: 68,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryNavy,
+                          color: context.navySurface,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Icon(
@@ -263,7 +263,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Column(
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
@@ -274,7 +274,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                                 'Daily local backup on launch',
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                             ],
@@ -323,9 +323,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   child: Column(
                     children: [
                       ListTile(
-                        leading: const Icon(
+                        leading: Icon(
                           Icons.description_outlined,
-                          color: AppColors.primaryNavy,
+                          color: context.primaryText,
                         ),
                         title: const Text('Export Sales (CSV)'),
                         trailing: const Icon(Icons.chevron_right),
@@ -333,9 +333,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: const Icon(
+                        leading: Icon(
                           Icons.inventory_2_outlined,
-                          color: AppColors.primaryNavy,
+                          color: context.primaryText,
                         ),
                         title: const Text('Export Stock (CSV)'),
                         trailing: const Icon(Icons.chevron_right),
@@ -343,9 +343,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: const Icon(
+                        leading: Icon(
                           Icons.people_outline,
-                          color: AppColors.primaryNavy,
+                          color: context.primaryText,
                         ),
                         title: const Text('Export Customers (CSV)'),
                         trailing: const Icon(Icons.chevron_right),
@@ -416,13 +416,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
                 // Warning Footer
                 AppCard(
-                  color: AppColors.warningAmberSoft,
+                  color: context.softAmber,
                   borderColor: AppColors.warningAmber.withValues(alpha: 0.4),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(
                         Icons.warning_amber_rounded,
-                        color: AppColors.warningAmberDark,
+                        color: context.amberText,
                       ),
                       SizedBox(width: 10),
                       Expanded(
@@ -442,7 +442,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Widget _infoTile(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 19, color: AppColors.textMuted),
+        Icon(icon, size: 19, color: context.mutedText),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

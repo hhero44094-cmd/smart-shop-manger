@@ -339,9 +339,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               child: Container(
                 height: 82,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBackground,
+                  color: context.insetBg,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: _receiptPath != null && File(_receiptPath!).existsSync()
                     ? Row(
@@ -355,12 +355,12 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                           const Text('Receipt attached (Tap to change)'),
                         ],
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.camera_alt_outlined,
-                            color: AppColors.textMuted,
+                            color: context.mutedText,
                           ),
                           SizedBox(width: 8),
                           Text('Tap to add receipt photo (Optional)'),

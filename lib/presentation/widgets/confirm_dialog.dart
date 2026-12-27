@@ -46,9 +46,7 @@ class ConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accentColor = isDestructive ? AppColors.alertRed : AppColors.emerald;
-    final softBg = isDestructive
-        ? AppColors.alertRedSoft
-        : AppColors.emeraldSoft;
+    final softBg = isDestructive ? context.softRed : context.softEmerald;
 
     return AlertDialog(
       shape: RoundedRectangleBorder(

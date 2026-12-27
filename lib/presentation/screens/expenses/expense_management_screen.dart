@@ -115,11 +115,11 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Total Expenses\nThis Month',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -313,7 +313,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: AppColors.alertRedSoft,
+                                  color: context.softRed,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Icon(
@@ -356,10 +356,10 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                               ),
                               IconButton(
                                 visualDensity: VisualDensity.compact,
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
                                   size: 18,
-                                  color: AppColors.textMuted,
+                                  color: context.mutedText,
                                 ),
                                 onPressed: () => _voidExpense(exp),
                               ),

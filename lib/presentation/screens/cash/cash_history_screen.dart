@@ -131,8 +131,8 @@ class _CashHistoryScreenState extends State<CashHistoryScreen> {
                               CircleAvatar(
                                 radius: 18,
                                 backgroundColor: isIn
-                                    ? AppColors.emeraldSoft
-                                    : AppColors.alertRedSoft,
+                                    ? context.softEmerald
+                                    : context.softRed,
                                 child: Icon(
                                   isIn
                                       ? Icons.arrow_downward_rounded

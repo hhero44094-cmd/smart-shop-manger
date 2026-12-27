@@ -269,9 +269,9 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
               child: Container(
                 height: 120,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBackground,
+                  color: context.insetBg,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: _imagePath != null && File(_imagePath!).existsSync()
                     ? Stack(
@@ -310,21 +310,21 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                                 Icon(
                                   Icons.add_photo_alternate_outlined,
                                   size: 30,
-                                  color: AppColors.textMuted,
+                                  color: context.mutedText,
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
+                                Text(
                                   'Add Product Photo',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: context.primaryText,
                                   ),
                                 ),
-                                const Text(
+                                Text(
                                   'JPG, PNG up to 5MB',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppColors.textMuted,
+                                    color: context.mutedText,
                                   ),
                                 ),
                               ],
@@ -358,11 +358,11 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Total Products',
                             style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: context.secondaryText,
                             ),
                           ),
                           Text(
@@ -380,11 +380,11 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Stock Value',
                             style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: context.secondaryText,
                             ),
                           ),
                           Text(

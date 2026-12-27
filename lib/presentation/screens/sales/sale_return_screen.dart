@@ -275,16 +275,16 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
           ),
           const SizedBox(height: 14),
           AppCard(
-            color: AppColors.emeraldSoft,
+            color: context.softEmerald,
             borderColor: AppColors.emerald.withValues(alpha: 0.3),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Total Return Value',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryNavy,
+                    color: context.primaryText,
                   ),
                 ),
                 Text(

@@ -100,7 +100,6 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
                     child: AppCard(
-                      color: Colors.white,
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,18 +129,18 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                   children: [
                                     Text(
                                       settings.shopName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.primaryNavy,
+                                        color: context.primaryText,
                                       ),
                                     ),
                                     if (settings.address.isNotEmpty)
                                       Text(
                                         settings.address,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textSecondary,
+                                          color: context.secondaryText,
                                         ),
                                       ),
                                     if (settings.phone.isNotEmpty ||
@@ -155,9 +154,9 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                               settings.gstNumber.isNotEmpty)
                                             'GST: ${settings.gstNumber}',
                                         ].join(' | '),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
-                                          color: AppColors.textSecondary,
+                                          color: context.secondaryText,
                                         ),
                                       ),
                                   ],
@@ -166,12 +165,12 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'INVOICE',
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: AppColors.primaryNavy,
+                                      color: context.primaryText,
                                     ),
                                   ),
                                   Text(
@@ -199,25 +198,25 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Bill To',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: AppColors.textMuted,
+                                      color: context.mutedText,
                                     ),
                                   ),
                                   Text(
                                     _customer?.name ?? _sale!.customerName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryNavy,
+                                      color: context.primaryText,
                                     ),
                                   ),
                                   Text(
                                     '${_sale!.paymentType} Sale',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                 ],
@@ -227,17 +226,17 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                 children: [
                                   Text(
                                     'Invoice No. ${_sale!.invoiceNumber}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.primaryNavy,
+                                      color: context.primaryText,
                                     ),
                                   ),
                                   Text(
                                     'Date ${AppFormatters.formatDate(_sale!.saleDate, pattern: settings.dateFormat)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                 ],
@@ -252,10 +251,8 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                               vertical: 6,
                               horizontal: 4,
                             ),
-                            decoration: const BoxDecoration(
-                              color: AppColors.cardBackground,
-                            ),
-                            child: const Row(
+                            decoration: BoxDecoration(color: context.insetBg),
+                            child: Row(
                               children: [
                                 Expanded(
                                   flex: 4,
@@ -264,7 +261,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                 ),
@@ -276,7 +273,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                 ),
@@ -288,7 +285,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                 ),
@@ -300,7 +297,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary,
+                                      color: context.secondaryText,
                                     ),
                                   ),
                                 ),
@@ -319,10 +316,10 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     flex: 4,
                                     child: Text(
                                       item.productName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.primaryNavy,
+                                        color: context.primaryText,
                                       ),
                                     ),
                                   ),
@@ -331,9 +328,9 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     child: Text(
                                       '${AppFormatters.formatNumber(item.quantity, decimals: true)} ${item.unit}',
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11.5,
-                                        color: AppColors.textCharcoal,
+                                        color: context.charcoalText,
                                       ),
                                     ),
                                   ),
@@ -345,9 +342,9 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                         symbol: symbol,
                                       ),
                                       textAlign: TextAlign.right,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11.5,
-                                        color: AppColors.textCharcoal,
+                                        color: context.charcoalText,
                                       ),
                                     ),
                                   ),
@@ -359,10 +356,10 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                         symbol: symbol,
                                       ),
                                       textAlign: TextAlign.right,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryNavy,
+                                        color: context.primaryText,
                                       ),
                                     ),
                                   ),
@@ -409,7 +406,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                             ),
                             valueColor: _sale!.dueAmount > 0
                                 ? AppColors.alertRed
-                                : AppColors.primaryNavy,
+                                : context.primaryText,
                           ),
                           const SizedBox(height: 18),
 
@@ -422,24 +419,24 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                     vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.cardBackground,
+                                    color: context.insetBg,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Column(
                                     children: [
                                       Text(
                                         settings.invoiceFooter,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryNavy,
+                                          color: context.primaryText,
                                         ),
                                       ),
                                       Text(
                                         'Visit again • ${settings.shopName}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
-                                          color: AppColors.textSecondary,
+                                          color: context.secondaryText,
                                         ),
                                       ),
                                     ],
@@ -451,9 +448,9 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
                                   data: _sale!.invoiceNumber,
                                   width: 210,
                                   height: 44,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: AppColors.textSecondary,
+                                    color: context.secondaryText,
                                   ),
                                 ),
                               ],
@@ -519,7 +516,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-              color: AppColors.textCharcoal,
+              color: context.charcoalText,
             ),
           ),
           Text(
@@ -527,7 +524,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-              color: valueColor ?? AppColors.primaryNavy,
+              color: valueColor ?? context.primaryText,
             ),
           ),
         ],

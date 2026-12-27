@@ -154,7 +154,7 @@ class _AiSettingsSectionState extends State<AiSettingsSection> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.emeraldSoft,
+                  color: context.softEmerald,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -272,7 +272,7 @@ class _AiSettingsSectionState extends State<AiSettingsSection> {
                   fontSize: 12.5,
                   color: _statusIsError
                       ? AppColors.alertRed
-                      : AppColors.emeraldDark,
+                      : context.emeraldText,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -300,7 +300,7 @@ class _KeyGuide extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.emeraldSoft,
+        color: context.softEmerald,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

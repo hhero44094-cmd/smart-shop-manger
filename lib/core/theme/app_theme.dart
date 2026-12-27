@@ -43,6 +43,62 @@ class AppColors {
   static const Color darkBorder = Color(0xFF253852);
   static const Color darkTextPrimary = Color(0xFFF1F5F9);
   static const Color darkTextSecondary = Color(0xFF94A3B8);
+
+  // Dark-mode versions of the soft tint backgrounds. The light tints
+  // (emeraldSoft etc.) with dark-theme light text are unreadable, so
+  // screens must use the BuildContext getters below, never the raw
+  // light tints, for anything that sits on the scaffold.
+  static const Color darkEmeraldSoft = Color(0xFF103527);
+  static const Color darkAlertRedSoft = Color(0xFF3A1D22);
+  static const Color darkWarningAmberSoft = Color(0xFF3A2C12);
+  static const Color darkInfoSoft = Color(0xFF1B2C44);
+}
+
+/// Theme-aware colours. Light values are exactly the original palette,
+/// so light mode is unchanged; dark values keep text and icons readable
+/// on the dark scaffold/cards.
+extension AppThemeColors on BuildContext {
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+
+  /// Inset / chip / bubble background (was AppColors.cardBackground).
+  Color get insetBg =>
+      isDarkMode ? AppColors.darkSurface : AppColors.cardBackground;
+  Color get softEmerald =>
+      isDarkMode ? AppColors.darkEmeraldSoft : AppColors.emeraldSoft;
+  Color get softRed =>
+      isDarkMode ? AppColors.darkAlertRedSoft : AppColors.alertRedSoft;
+  Color get softAmber =>
+      isDarkMode ? AppColors.darkWarningAmberSoft : AppColors.warningAmberSoft;
+  Color get softInfo =>
+      isDarkMode ? AppColors.darkInfoSoft : AppColors.infoBlueSoft;
+  Color get borderColor => isDarkMode ? AppColors.darkBorder : AppColors.border;
+  Color get themeDivider =>
+      isDarkMode ? AppColors.darkBorder : AppColors.divider;
+
+  Color get primaryText =>
+      isDarkMode ? AppColors.darkTextPrimary : AppColors.textPrimary;
+  Color get charcoalText =>
+      isDarkMode ? const Color(0xFFCBD5E1) : AppColors.textCharcoal;
+  Color get secondaryText =>
+      isDarkMode ? AppColors.darkTextSecondary : AppColors.textSecondary;
+  Color get mutedText =>
+      isDarkMode ? const Color(0xFF7C8DA6) : AppColors.textMuted;
+
+  /// Navy used as a background (headers, selected chips, avatars).
+  Color get navySurface =>
+      isDarkMode ? AppColors.primaryNavyLight : AppColors.primaryNavy;
+
+  // Accent foregrounds (text/icons on soft tints or dark cards).
+  Color get emeraldText =>
+      isDarkMode ? const Color(0xFF3ECF8E) : AppColors.emeraldDark;
+  Color get amberText =>
+      isDarkMode ? const Color(0xFFFBBF24) : AppColors.warningAmberDark;
+  Color get infoText =>
+      isDarkMode ? const Color(0xFF93B8E8) : AppColors.infoBlue;
+  Color get purpleText =>
+      isDarkMode ? const Color(0xFF93B8E8) : AppColors.purpleAccent;
+  Color get tealText =>
+      isDarkMode ? const Color(0xFF3ECF8E) : AppColors.tealAccent;
 }
 
 class AppSpacing {
@@ -371,6 +427,88 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           borderSide: const BorderSide(color: AppColors.alertRed, width: 1.2),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFF3ECF8E),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.darkCard,
+        selectedColor: AppColors.primaryNavyLight,
+        labelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.darkTextPrimary,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+          side: const BorderSide(color: AppColors.darkBorder),
+        ),
+      ),
+      iconTheme: const IconThemeData(color: AppColors.darkTextPrimary),
+      listTileTheme: const ListTileThemeData(
+        iconColor: AppColors.darkTextSecondary,
+        textColor: AppColors.darkTextPrimary,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.darkSurface,
+        textStyle: const TextStyle(color: AppColors.darkTextPrimary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.darkCard,
+        contentTextStyle: const TextStyle(color: AppColors.darkTextPrimary),
+        actionTextColor: const Color(0xFF3ECF8E),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.emerald,
+        linearTrackColor: AppColors.darkBorder,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.emerald
+              : Colors.transparent,
+        ),
+        checkColor: WidgetStateProperty.all(Colors.white),
+        side: const BorderSide(color: AppColors.darkTextSecondary),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.emerald
+              : AppColors.darkTextSecondary,
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: Color(0xFF3ECF8E),
+        unselectedLabelColor: AppColors.darkTextSecondary,
+        indicatorColor: AppColors.emerald,
+        dividerColor: AppColors.darkBorder,
+      ),
+      expansionTileTheme: const ExpansionTileThemeData(
+        iconColor: AppColors.darkTextSecondary,
+        collapsedIconColor: AppColors.darkTextSecondary,
+        textColor: AppColors.darkTextPrimary,
+        collapsedTextColor: AppColors.darkTextPrimary,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(Colors.white),

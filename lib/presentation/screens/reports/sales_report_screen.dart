@@ -141,10 +141,10 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                   onTap: _pickRange,
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_today_outlined,
                         size: 18,
-                        color: AppColors.primaryNavy,
+                        color: context.primaryText,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -168,11 +168,11 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Net Sales',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -196,11 +196,11 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Total Orders',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -219,11 +219,11 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Avg Sale',
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  color: AppColors.textSecondary,
+                                  color: context.secondaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),

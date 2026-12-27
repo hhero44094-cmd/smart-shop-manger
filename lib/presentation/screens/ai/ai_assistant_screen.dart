@@ -285,8 +285,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primaryNavy, AppColors.emerald],
+            gradient: LinearGradient(
+              colors: [context.navySurface, AppColors.emerald],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -411,16 +411,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.picture_as_pdf_outlined,
                 size: 16,
-                color: AppColors.emeraldDark,
+                color: context.emeraldText,
               ),
               const SizedBox(width: 6),
               Text(
                 'Report PDF download karen',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.primaryNavy,
+                  color: context.primaryText,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -442,13 +442,13 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               children: [
                 for (final type in ShopReportType.values) ...[
                   ActionChip(
-                    avatar: const Icon(
+                    avatar: Icon(
                       Icons.download_rounded,
                       size: 16,
-                      color: AppColors.emeraldDark,
+                      color: context.emeraldText,
                     ),
                     label: Text(ReportPdfService.labels[type]!),
-                    backgroundColor: AppColors.emeraldSoft,
+                    backgroundColor: context.softEmerald,
                     side: BorderSide.none,
                     onPressed: _generatingReport
                         ? null
@@ -518,14 +518,14 @@ class _MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.82,
         ),
         decoration: BoxDecoration(
-          color: fromUser ? AppColors.emerald : AppColors.cardBackground,
+          color: fromUser ? AppColors.emerald : context.insetBg,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(fromUser ? 16 : 4),
             bottomRight: Radius.circular(fromUser ? 4 : 16),
           ),
-          border: fromUser ? null : Border.all(color: AppColors.border),
+          border: fromUser ? null : Border.all(color: context.borderColor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,7 +534,7 @@ class _MessageBubble extends StatelessWidget {
             SelectableText(
               message.text,
               style: TextStyle(
-                color: fromUser ? Colors.white : AppColors.textPrimary,
+                color: fromUser ? Colors.white : context.primaryText,
                 fontSize: 14.5,
                 height: 1.35,
               ),
@@ -599,9 +599,9 @@ class _TypingBubbleState extends State<_TypingBubble>
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.cardBackground,
+          color: context.insetBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.borderColor),
         ),
         child: AnimatedBuilder(
           animation: _ctrl,
@@ -620,12 +620,9 @@ class _TypingBubbleState extends State<_TypingBubble>
                   ),
                 ],
                 const SizedBox(width: 10),
-                const Text(
+                Text(
                   'AI soch raha hai…',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: context.secondaryText, fontSize: 13),
                 ),
               ],
             );
@@ -651,8 +648,8 @@ class _BubbleAction extends StatelessWidget {
     return TextButton.icon(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.emeraldDark,
-        backgroundColor: AppColors.emeraldSoft,
+        foregroundColor: context.emeraldText,
+        backgroundColor: context.softEmerald,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,

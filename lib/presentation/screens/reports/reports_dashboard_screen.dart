@@ -95,9 +95,9 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
             onTap: _pickDateRange,
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.date_range_outlined,
-                  color: AppColors.primaryNavy,
+                  color: context.primaryText,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -124,7 +124,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
             children: [
               _ReportTile(
                 icon: Icons.shopping_cart_outlined,
-                color: AppColors.infoBlue,
+                color: context.infoText,
                 title: 'Sales Report',
                 subtitle: 'Daily, weekly & monthly',
                 onTap: () =>
@@ -132,7 +132,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
               ),
               _ReportTile(
                 icon: Icons.inventory_2_outlined,
-                color: AppColors.purpleAccent,
+                color: context.purpleText,
                 title: 'Stock Report',
                 subtitle: 'Value & movement',
                 onTap: () =>
@@ -147,7 +147,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
               ),
               _ReportTile(
                 icon: Icons.local_shipping_outlined,
-                color: AppColors.warningAmberDark,
+                color: context.amberText,
                 title: 'Purchase Report',
                 subtitle: 'Supplier purchases',
                 onTap: () =>
@@ -155,7 +155,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
               ),
               _ReportTile(
                 icon: Icons.people_outline_rounded,
-                color: AppColors.tealAccent,
+                color: context.tealText,
                 title: 'Customer Udhaar',
                 subtitle: 'Balances & history',
                 onTap: () =>
