@@ -183,7 +183,8 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// The multicolour Google "G", drawn locally (no external asset).
+/// The multicolour Google "G" on a white disc, drawn locally
+/// (no external asset), matching the official mark's segments.
 class GoogleGLogo extends StatelessWidget {
   const GoogleGLogo({super.key, this.size = 22});
 
@@ -191,10 +192,20 @@ class GoogleGLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _GoogleGPainter()),
+    final disc = size + 8;
+    return Container(
+      width: disc,
+      height: disc,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _GoogleGPainter()),
+      ),
     );
   }
 }
@@ -202,50 +213,53 @@ class GoogleGLogo extends StatelessWidget {
 class _GoogleGPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final stroke = size.width * 0.21;
+    final stroke = size.width * 0.22;
     Paint arc(Color c) => Paint()
       ..color = c
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
-    final inner = rect.deflate(stroke / 2);
-    // Red (top), yellow (left), green (bottom), blue (right).
+    final inner = (Offset.zero & size).deflate(stroke / 2);
+    double deg(double d) => d * math.pi / 180;
+    // Canvas angles: 0 = east, increasing clockwise (y is down).
+    // Segments follow the official G: red top, yellow left,
+    // green bottom, blue right, with the gap at the middle right
+    // where the blue bar sits.
     canvas.drawArc(
       inner,
-      -math.pi * 0.72,
-      math.pi * 0.62,
+      deg(215),
+      deg(105),
       false,
       arc(const Color(0xFFEA4335)),
     );
     canvas.drawArc(
       inner,
-      math.pi * 0.62,
-      math.pi * 0.66,
+      deg(140),
+      deg(75),
       false,
       arc(const Color(0xFFFBBC05)),
     );
     canvas.drawArc(
       inner,
-      math.pi * 0.14,
-      math.pi * 0.5,
+      deg(55),
+      deg(85),
       false,
       arc(const Color(0xFF34A853)),
     );
     canvas.drawArc(
       inner,
-      -math.pi * 0.34,
-      math.pi * 0.5,
+      deg(-20),
+      deg(75),
       false,
       arc(const Color(0xFF4285F4)),
     );
-    // Blue horizontal bar of the G.
+    // Blue horizontal bar of the G, from centre to the right edge.
     final bar = Paint()..color = const Color(0xFF4285F4);
     canvas.drawRect(
       Rect.fromLTWH(
-        size.width * 0.48,
-        size.height * 0.42,
-        size.width * 0.52,
-        stroke * 0.92,
+        size.width * 0.50,
+        size.height * 0.50 - stroke / 2,
+        size.width * 0.50,
+        stroke,
       ),
       bar,
     );

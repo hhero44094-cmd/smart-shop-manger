@@ -189,10 +189,8 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 10),
               Text(
                 _registerMode
-                    ? 'Create your shop account. Your data stays on this '
-                          'phone and syncs to your account when online.'
-                    : 'Log in to your shop account. The same account works '
-                          'on 2–3 phones with the same data.',
+                    ? 'Create your shop account.'
+                    : 'Log in to your shop account.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFFC7D2E8),
