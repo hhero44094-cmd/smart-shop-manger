@@ -363,6 +363,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(
+                              Icons.shopping_cart_rounded,
+                              size: 19,
+                              color: const Color(0xFF2563EB),
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               'Total Purchases',
                               style: TextStyle(
@@ -391,6 +397,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(
+                              Icons.account_balance_wallet_rounded,
+                              size: 19,
+                              color: AppColors.emerald,
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               'Total Paid',
                               style: TextStyle(
@@ -426,6 +438,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(
+                              Icons.balance_rounded,
+                              size: 19,
+                              color: AppColors.alertRed,
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               'Balance Due',
                               style: TextStyle(
@@ -557,6 +575,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                                     ? AppColors.emerald
                                     : context.primaryText,
                               ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: context.mutedText,
                             ),
                           ],
                         ),

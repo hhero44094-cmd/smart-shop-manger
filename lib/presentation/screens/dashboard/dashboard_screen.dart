@@ -53,103 +53,129 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
             children: [
               // Greeting Header
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Scaffold.of(context).openDrawer(),
-                    child: CircleAvatar(
-                      radius: 21,
-                      backgroundColor: context.navySurface,
-                      child: Text(
-                        AppFormatters.getInitials(settings.shopName),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 10, 14),
+                decoration: BoxDecoration(
+                  gradient: AppGradients.navyGreen,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0A2138).withValues(alpha: 0.28),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Scaffold.of(context).openDrawer(),
+                      child: CircleAvatar(
+                        radius: 21,
+                        backgroundColor: const Color(0xFF12365A),
+                        child: Text(
+                          AppFormatters.getInitials(settings.shopName),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _greeting(),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                settings.shopName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleLarge,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _greeting(),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  settings.shopName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 15,
-                              color: AppColors.emerald,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Bell Icon with Stock Alert Count
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.notifications_none_rounded),
-                        onPressed: () {
-                          Navigator.pushNamed(
-                            context,
-                            AppRoutes.stockManagement,
-                          ).then((_) {
-                            if (context.mounted) {
-                              context.read<DashboardProvider>().loadDashboard();
-                            }
-                          });
-                        },
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 15,
+                                color: AppColors.emerald,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      if (summary != null && summary.totalStockAlerts > 0)
-                        Positioned(
-                          right: 6,
-                          top: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.alertRed,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${summary.totalStockAlerts}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
+                    ),
+                    // Bell Icon with Stock Alert Count
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: Colors.white,
+                          ),
+                          onPressed: () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.stockManagement,
+                            ).then((_) {
+                              if (context.mounted) {
+                                context
+                                    .read<DashboardProvider>()
+                                    .loadDashboard();
+                              }
+                            });
+                          },
+                        ),
+                        if (summary != null && summary.totalStockAlerts > 0)
+                          Positioned(
+                            right: 6,
+                            top: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.alertRed,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${summary.totalStockAlerts}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  GestureDetector(
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.appSettings),
-                    child: const AppLogo(size: 38),
-                  ),
-                ],
+                      ],
+                    ),
+                    GestureDetector(
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.appSettings),
+                      child: const AppLogo(size: 38),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
               // AI Assistant entry card
               InkWell(
@@ -159,12 +185,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [context.navySurface, context.emeraldText],
-                    ),
+                    gradient: AppGradients.emerald,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.emerald.withValues(alpha: 0.35),
+                        blurRadius: 16,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
                   ),
                   child: const Row(
                     children: [
@@ -198,7 +227,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right, color: Colors.white70),
+                      CircleAvatar(
+                        radius: 17,
+                        backgroundColor: Colors.white24,
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -215,12 +251,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [context.navySurface, AppColors.primaryNavyLight],
-                    ),
+                    gradient: AppGradients.heroNavy,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0A2138).withValues(alpha: 0.30),
+                        blurRadius: 20,
+                        offset: const Offset(0, 9),
+                      ),
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,7 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 28,
+                          fontSize: 34,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.5,
                         ),
@@ -358,6 +397,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(
+                              Icons.account_balance_wallet_rounded,
+                              size: 20,
+                              color: AppColors.emerald,
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               'Receivables',
                               style: TextStyle(
@@ -396,6 +441,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(
+                              Icons.account_balance_wallet_rounded,
+                              size: 20,
+                              color: AppColors.alertRed,
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               'Payables',
                               style: TextStyle(
@@ -432,6 +483,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            const Icon(
+                              Icons.trending_up_rounded,
+                              size: 20,
+                              color: AppColors.primaryNavy,
+                            ),
+                            const SizedBox(height: 6),
                             Text(
                               'Stock Value',
                               style: TextStyle(
@@ -912,13 +969,23 @@ class _QuickActionChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
           decoration: BoxDecoration(
-            color: filled ? color : color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: filled
+            gradient: filled ? AppGradients.emerald : null,
+            color: filled
                 ? null
-                : Border.all(color: color.withValues(alpha: 0.18)),
+                : (Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.darkCard
+                      : AppColors.surfaceWhite),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            border: filled ? null : Border.all(color: context.borderColor),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0A2138).withValues(alpha: 0.07),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             children: [

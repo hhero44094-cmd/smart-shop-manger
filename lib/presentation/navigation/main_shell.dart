@@ -206,62 +206,90 @@ class _MainShellState extends State<MainShell> {
         },
       ),
       body: IndexedStack(index: _currentIndex, children: pages),
-      floatingActionButton: SizedBox(
-        width: 56,
-        height: 56,
+      floatingActionButton: Container(
+        width: 58,
+        height: 58,
+        decoration: BoxDecoration(
+          gradient: AppGradients.emerald,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 3),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.emerald.withValues(alpha: 0.45),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: FloatingActionButton(
           onPressed: _openQuickActionSheet,
-          backgroundColor: AppColors.emerald,
+          backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
-          elevation: 3,
+          elevation: 0,
           shape: const CircleBorder(),
           child: const Icon(Icons.add_rounded, size: 30),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 6,
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkSurface
-            : AppColors.surfaceWhite,
-        surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _NavItem(
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              label: context.tr('home'),
-              selected: _currentIndex == 0,
-              onTap: () => _onSelectTab(0),
-            ),
-            _NavItem(
-              icon: Icons.bar_chart_outlined,
-              activeIcon: Icons.bar_chart_rounded,
-              label: context.tr('sales'),
-              selected: _currentIndex == 1,
-              onTap: () => _onSelectTab(1),
-            ),
-            const SizedBox(width: 48),
-            _NavItem(
-              icon: Icons.inventory_2_outlined,
-              activeIcon: Icons.inventory_2_rounded,
-              label: context.tr('stock'),
-              selected: _currentIndex == 2,
-              onTap: () => _onSelectTab(2),
-            ),
-            _NavItem(
-              icon: Icons.grid_view_outlined,
-              activeIcon: Icons.grid_view_rounded,
-              label: context.tr('more'),
-              selected: _currentIndex == 3,
-              onTap: () => _onSelectTab(3),
+      bottomNavigationBar: Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0A2138).withValues(alpha: 0.16),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: BottomAppBar(
+            shape: const CircularNotchedRectangle(),
+            notchMargin: 6,
+            height: 66,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkSurface
+                : AppColors.surfaceWhite,
+            surfaceTintColor: Colors.transparent,
+            elevation: 8,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _NavItem(
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: context.tr('home'),
+                  selected: _currentIndex == 0,
+                  onTap: () => _onSelectTab(0),
+                ),
+                _NavItem(
+                  icon: Icons.bar_chart_outlined,
+                  activeIcon: Icons.bar_chart_rounded,
+                  label: context.tr('sales'),
+                  selected: _currentIndex == 1,
+                  onTap: () => _onSelectTab(1),
+                ),
+                const SizedBox(width: 48),
+                _NavItem(
+                  icon: Icons.inventory_2_outlined,
+                  activeIcon: Icons.inventory_2_rounded,
+                  label: context.tr('stock'),
+                  selected: _currentIndex == 2,
+                  onTap: () => _onSelectTab(2),
+                ),
+                _NavItem(
+                  icon: Icons.grid_view_outlined,
+                  activeIcon: Icons.grid_view_rounded,
+                  label: context.tr('more'),
+                  selected: _currentIndex == 3,
+                  onTap: () => _onSelectTab(3),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -302,6 +330,15 @@ class _NavItem extends StatelessWidget {
                 fontSize: 10.5,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: color,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Container(
+              width: 18,
+              height: 3,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.emerald : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
           ],
