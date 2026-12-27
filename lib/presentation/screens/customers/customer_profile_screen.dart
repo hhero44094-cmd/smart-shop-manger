@@ -167,12 +167,96 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             ),
         ],
       ),
+
+      bottomNavigationBar: _summary == null
+          ? null
+          : SafeArea(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  border: Border(
+                    top: BorderSide(color: context.borderColor, width: 0.8),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () => _copyPhoneOffline(
+                          _summary!.customer.phone,
+                          'Message',
+                        ),
+                        icon: const Icon(Icons.message_outlined, size: 16),
+                        label: const Text('SMS', maxLines: 1),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 4,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          textStyle: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: _openReceivePaymentDialog,
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text(
+                          'Receive Payment',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 3,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CustomerLedgerScreen(
+                                customerId: widget.customerId,
+                              ),
+                            ),
+                          );
+                          _loadProfile();
+                        },
+                        icon: const Icon(Icons.menu_book_outlined, size: 16),
+                        label: const Text('Ledger', maxLines: 1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _summary == null
           ? const Center(child: Text('Customer not found.'))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 // Header Card
                 AppCard(
@@ -238,6 +322,14 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   onPressed: () async {
                     final settings = context.read<SettingsProvider>().settings;
                     final error = await WhatsAppReminder.openReminder(
@@ -253,10 +345,10 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       ).showSnackBar(SnackBar(content: Text(error)));
                     }
                   },
-                  icon: const Icon(Icons.chat_rounded),
+                  icon: const Icon(Icons.chat_rounded, size: 19),
                   label: Text(
                     _summary!.balanceDue > 0
-                        ? 'WhatsApp par Udhaar Reminder Bhejen'
+                        ? 'WhatsApp Reminder Bhejen'
                         : 'WhatsApp Message Bhejen',
                   ),
                 ),
@@ -471,57 +563,6 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       ),
                     );
                   }),
-
-                const SizedBox(height: 18),
-
-                // Bottom Action Buttons
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                      ),
-                      onPressed: () => _copyPhoneOffline(
-                        _summary!.customer.phone,
-                        'Message',
-                      ),
-                      icon: const Icon(Icons.message_outlined, size: 18),
-                      label: const Text('SMS'),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _openReceivePaymentDialog,
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text(
-                          'Receive Payment',
-                          maxLines: 1,
-                          softWrap: false,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                      onPressed: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => CustomerLedgerScreen(
-                              customerId: widget.customerId,
-                            ),
-                          ),
-                        );
-                        _loadProfile();
-                      },
-                      icon: const Icon(Icons.menu_book_outlined, size: 18),
-                      label: const Text('Ledger'),
-                    ),
-                  ],
-                ),
               ],
             ),
     );
