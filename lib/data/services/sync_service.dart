@@ -114,6 +114,20 @@ class SyncService {
         .collection('rows');
   }
 
+  /// The "bell" document (`users/{uid}/meta/bell`). Every push that
+  /// writes rows also rings it in the same batch, and other phones
+  /// listen to just this one document: a change means "new data,
+  /// pull now". That is the realtime path — no 1-minute polling,
+  /// and only one document read per change instead of listening to
+  /// the whole shop.
+  static DocumentReference<Map<String, dynamic>> bellRef(String uid) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('meta')
+        .doc('bell');
+  }
+
   /// Runs one pull + push cycle. Safe to call often: no-ops when logged
   /// out, when Firebase is unavailable, or when this account's database
   /// is not the open one. If a sync is already running, waits for it and
@@ -331,6 +345,7 @@ class SyncService {
       'deleted': false,
       'device_id': deviceId,
     });
+    batch.set(bellRef(user.uid), {'updated_at': ts, 'device_id': deviceId});
     await batch.commit().timeout(const Duration(seconds: 30));
 
     return (timestampMs: ts, tombstoned: tombstoned);
@@ -469,7 +484,9 @@ class SyncService {
           );
           final seen =
               int.tryParse(
-                seenRows.isEmpty ? '' : (seenRows.first['value'] as String? ?? ''),
+                seenRows.isEmpty
+                    ? ''
+                    : (seenRows.first['value'] as String? ?? ''),
               ) ??
               0;
           if (markerTs > seen) {
@@ -487,14 +504,15 @@ class SyncService {
         }
 
         // Upserts parents-first, repeated passes until everything lands.
-        final upserts = docs
-            .where((d) => !d.deleted && d.table != resetMarkerTable)
-            .toList()
-          ..sort(
-            (a, b) => SyncTables.applyOrder
-                .indexOf(a.table)
-                .compareTo(SyncTables.applyOrder.indexOf(b.table)),
-          );
+        final upserts =
+            docs
+                .where((d) => !d.deleted && d.table != resetMarkerTable)
+                .toList()
+              ..sort(
+                (a, b) => SyncTables.applyOrder
+                    .indexOf(a.table)
+                    .compareTo(SyncTables.applyOrder.indexOf(b.table)),
+              );
         var remaining = upserts;
         while (remaining.isNotEmpty) {
           final deferred = <_RemoteRow>[];
@@ -795,6 +813,9 @@ class SyncService {
         }
 
         if (doneQueueIds.isEmpty) continue;
+        // Ring the bell in the same batch so other phones pull
+        // this change in realtime instead of polling.
+        batch.set(bellRef(uid), {'updated_at': nowMs, 'device_id': deviceId});
         // Offline, a Firestore batch commit can wait indefinitely;
         // time out so login/periodic sync never hangs. The writes are
         // idempotent (same doc ids) and the queue entries stay queued,
