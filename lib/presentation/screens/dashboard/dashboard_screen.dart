@@ -56,11 +56,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Container(
                 padding: const EdgeInsets.fromLTRB(14, 12, 10, 14),
                 decoration: BoxDecoration(
-                  gradient: AppGradients.navyGreen,
+                  gradient: AppGradients.headerWave,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0A2138).withValues(alpha: 0.28),
+                      color: const Color(0xFF071426).withValues(alpha: 0.30),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -72,7 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: () => Scaffold.of(context).openDrawer(),
                       child: CircleAvatar(
                         radius: 21,
-                        backgroundColor: const Color(0xFF12365A),
+                        backgroundColor: context.navySurface,
                         child: Text(
                           AppFormatters.getInitials(settings.shopName),
                           style: const TextStyle(
@@ -185,15 +185,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: AppGradients.emerald,
+                    gradient: AppGradients.aiBanner,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.emerald.withValues(alpha: 0.35),
-                        blurRadius: 16,
-                        offset: const Offset(0, 7),
-                      ),
-                    ],
                   ),
                   child: const Row(
                     children: [
@@ -227,14 +220,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ),
-                      CircleAvatar(
-                        radius: 17,
-                        backgroundColor: Colors.white24,
-                        child: Icon(
-                          Icons.chevron_right_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
+                      Icon(Icons.chevron_right, color: Colors.white70),
                     ],
                   ),
                 ),
@@ -251,15 +237,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: AppGradients.heroNavy,
+                    gradient: AppGradients.heroCard,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0A2138).withValues(alpha: 0.30),
-                        blurRadius: 20,
-                        offset: const Offset(0, 9),
-                      ),
-                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,7 +462,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.trending_up_rounded,
                               size: 20,
                               color: AppColors.primaryNavy,
@@ -969,9 +948,9 @@ class _QuickActionChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
           decoration: BoxDecoration(
-            gradient: filled ? AppGradients.emerald : null,
+            gradient: filled ? AppGradients.emeraldButton : null,
             color: filled
                 ? null
                 : (Theme.of(context).brightness == Brightness.dark
@@ -981,7 +960,7 @@ class _QuickActionChip extends StatelessWidget {
             border: filled ? null : Border.all(color: context.borderColor),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0A2138).withValues(alpha: 0.07),
+                color: const Color(0xFF0D253E).withValues(alpha: 0.08),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),

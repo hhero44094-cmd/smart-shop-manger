@@ -576,12 +576,6 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                                     : context.primaryText,
                               ),
                             ),
-                            const SizedBox(width: 2),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: context.mutedText,
-                            ),
                           ],
                         ),
                       ),
